@@ -1,0 +1,184 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Vouchermat 1.0.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"X-Domain: vouchermat\n"
+
+msgid "Form address"
+msgstr ""
+
+msgid "Form address (optional)"
+msgstr ""
+
+msgid "Form"
+msgstr ""
+
+msgid "Form found: %s"
+msgstr ""
+
+msgid "Form found: %s – but it does not take orders right now (bank account or an active service is missing)."
+msgstr ""
+
+msgid "The form “%s” will show up here on your website."
+msgstr ""
+
+msgid "The form “%s” does not exist in Vouchermat. Copy the address from the Vouchermat admin (Forms and services → Embed code → Link)."
+msgstr ""
+
+msgid "How to add the form to a page"
+msgstr ""
+
+msgid "A different form on one page: <code>[vouchermat form=\"other-project\"]</code>."
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "You are not allowed to do this."
+msgstr ""
+
+msgid "You will find it in the %s under Forms and services → Embed code → Link."
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Or insert the shortcode (handy for the classic editor and page builders):"
+msgstr ""
+
+msgid "Leave empty for the form from Settings → Vouchermat. Enter an address to show a different form."
+msgstr ""
+
+msgid "First enter the form address in Settings → Vouchermat."
+msgstr ""
+
+msgid "Save and view the page to see the form."
+msgstr ""
+
+msgid "The Vouchermat gift voucher order form right on your website. Services, prices, colour, language and texts are set in the Vouchermat admin – here you just connect your website to your form."
+msgstr ""
+
+msgid "Open settings"
+msgstr ""
+
+msgid "Check"
+msgstr ""
+
+msgid "Checking…"
+msgstr ""
+
+msgid "Saved. The form “%s” does not take orders right now, though – add a bank account and an active service in the Vouchermat admin."
+msgstr ""
+
+msgid "Saved. The form “%s” is ready."
+msgstr ""
+
+msgid "In the page editor, add the <strong>Vouchermat form</strong> block."
+msgstr ""
+
+msgid "Vouchermat"
+msgstr ""
+
+msgid "Vouchermat form"
+msgstr ""
+
+msgid "Could not reach Vouchermat. Please try again in a moment."
+msgstr ""
+
+msgid "Vouchermat is not responding right now. Please try again in a moment."
+msgstr ""
+
+msgid "Vouchermat – gift vouchers"
+msgstr ""
+
+msgid "Vouchermat: enter the form address in Settings → Vouchermat (only logged-in editors see this message)."
+msgstr ""
+
+msgid "Enter the form address, e.g. https://vouchermat.com/your-project."
+msgstr ""
+
+msgid "Copied"
+msgstr ""
+
+msgid "Customers order right on your website and see the payment details with a QR code on the same page and by e-mail. You will find the orders in the Vouchermat admin."
+msgstr ""
+
+msgid "Vouchermat admin"
+msgstr ""
+
+msgid "Not connected yet"
+msgstr ""
+
+msgid "Form not found"
+msgstr ""
+
+msgid "Connected: %s – not taking orders"
+msgstr ""
+
+msgid "Connected: %s"
+msgstr ""
+
+msgid "Gift vouchers"
+msgstr ""
+
+msgid "right on your website"
+msgstr ""
+
+msgid "Gift voucher"
+msgstr ""
+
+msgid "Order received"
+msgstr ""
+
+msgid "Connect your form"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "No account yet? Sign up for free"
+msgstr ""
+
+msgid "Add it to a page"
+msgstr ""
+
+msgid "Block"
+msgstr ""
+
+msgid "Shortcode"
+msgstr ""
+
+msgid "For the classic editor and page builders."
+msgstr ""
+
+msgid "Manage in Vouchermat"
+msgstr ""
+
+msgid "Changes show up on your website straight away."
+msgstr ""
+
+msgid "Services and prices"
+msgstr ""
+
+msgid "Orders and vouchers"
+msgstr ""
+
+msgid "Form look and texts"
+msgstr ""
+
+msgid "Help"
+msgstr ""
+
+msgid "Vouchermat – Gift Vouchers"
+msgstr ""
+
+msgid "The Vouchermat gift voucher order form right on your website. Add the “Vouchermat form” block or the [vouchermat] shortcode."
+msgstr ""
+
+msgctxt "block title"
+msgid "Vouchermat form"
+msgstr ""
+
+msgctxt "block description"
+msgid "Gift voucher order form from Vouchermat."
+msgstr ""

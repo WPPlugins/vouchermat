@@ -1,0 +1,126 @@
+/* Settings → Vouchermat. Header after the Vouchermat App Store artwork (dark petrol, tilted voucher, teal accent). */
+.vmwp {
+	--vmwp-ink: #0F1E27;
+	--vmwp-t2: #43525D;
+	--vmwp-t3: #6B7780;
+	--vmwp-bd: #E3E6EA;
+	--vmwp-bg2: #F4F6F8;
+	--vmwp-blue: #1F669A;
+	--vmwp-teal: #83CAC9;
+	--vmwp-dark: #172F3A;
+	--vmwp-ok: #18794A;
+	--vmwp-warn: #A15C07;
+	max-width: 1120px;
+	color: var(--vmwp-ink);
+}
+.vmwp .vmwp-i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.vmwp .vmwp-mono { font-family: "Geist Mono", ui-monospace, Menlo, monospace; }
+
+/* --- header --- */
+.vmwp-hero {
+	position: relative;
+	overflow: hidden;
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+	gap: 24px;
+	margin: 20px 0 24px;
+	padding: 40px 44px;
+	border-radius: 20px;
+	background: var(--vmwp-dark);
+	color: #FFFFFF;
+	font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.vmwp-hero-mark { position: absolute; opacity: .09; pointer-events: none; }
+.vmwp-hero-mark-a { width: 420px; left: -120px; bottom: -220px; }
+.vmwp-hero-mark-b { width: 360px; right: -90px; top: -160px; }
+.vmwp-hero-text { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.vmwp-logo { height: 26px; width: auto; margin-bottom: 10px; }
+.vmwp-hero-title { margin: 0; font-size: 38px; line-height: 44px; font-weight: 650; letter-spacing: -.025em; color: #FFFFFF; }
+.vmwp-hero-title span { color: var(--vmwp-teal); }
+.vmwp-hero-lead { margin: 0; max-width: 520px; font-size: 15px; line-height: 23px; color: rgba(255, 255, 255, .78); }
+.vmwp-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 550; background: rgba(255, 255, 255, .1); color: #FFFFFF; }
+.vmwp-dot { width: 8px; height: 8px; border-radius: 999px; background: #9AA5AD; }
+.vmwp-pill.is-ok .vmwp-dot { background: #4ADE80; box-shadow: 0 0 0 4px rgba(74, 222, 128, .2); }
+.vmwp-pill.is-warn .vmwp-dot { background: #FBBF24; box-shadow: 0 0 0 4px rgba(251, 191, 36, .2); }
+
+.vmwp-hero-art { position: relative; min-height: 230px; }
+.vmwp-voucher {
+	position: absolute; left: 4%; top: 18px; width: 78%; max-width: 360px; aspect-ratio: 880 / 415;
+	padding: 20px 22px; box-sizing: border-box; border-radius: 14px; background: var(--vmwp-blue);
+	transform: rotate(-7deg); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6);
+	display: flex; flex-direction: column; justify-content: space-between;
+}
+.vmwp-voucher-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; opacity: .85; }
+.vmwp-voucher-top img { width: 28px; height: 28px; }
+.vmwp-voucher-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.vmwp-voucher-bottom > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vmwp-voucher-bottom b { font-size: 22px; line-height: 26px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vmwp-voucher-bottom .vmwp-mono { font-size: 12px; opacity: .8; }
+.vmwp-voucher-qr { width: 58px; height: 58px; border-radius: 8px; background: #FFFFFF; color: var(--vmwp-dark); display: grid; place-items: center; flex: none; }
+.vmwp-voucher-qr .vmwp-i { width: 42px; height: 42px; stroke-width: 1.4; }
+.vmwp-chip {
+	position: absolute; right: 2%; bottom: 6px; display: flex; align-items: center; gap: 14px;
+	padding: 14px 18px; border-radius: 18px; background: #FFFFFF; color: var(--vmwp-ink);
+	transform: rotate(4deg); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6);
+}
+.vmwp-chip > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.vmwp-chip b { font-size: 16px; line-height: 20px; font-weight: 650; }
+.vmwp-chip .vmwp-mono { font-size: 12px; color: var(--vmwp-t2); }
+.vmwp-chip-ic { width: 40px; height: 40px; border-radius: 999px; background: var(--vmwp-ok); color: #FFFFFF; display: grid; place-items: center; }
+.vmwp-chip-ic .vmwp-i { width: 22px; height: 22px; stroke-width: 2.6; }
+
+/* --- cards --- */
+.vmwp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
+.vmwp-card { background: #FFFFFF; border: 1px solid var(--vmwp-bd); border-radius: 16px; box-shadow: 0 1px 2px rgba(15, 30, 39, .04); }
+.vmwp-card-h { display: flex; gap: 14px; align-items: flex-start; padding: 22px 24px 0; }
+.vmwp-card-h h2 { margin: 2px 0 4px; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--vmwp-ink); }
+.vmwp-card-h p { margin: 0; font-size: 13px; line-height: 20px; color: var(--vmwp-t2); }
+.vmwp-step { width: 30px; height: 30px; border-radius: 999px; background: var(--vmwp-blue); color: #FFFFFF; display: grid; place-items: center; font-weight: 650; font-size: 14px; flex: none; }
+.vmwp-step-icon .vmwp-i { width: 16px; height: 16px; }
+.vmwp-card-b { padding: 18px 24px 24px; }
+
+.vmwp-label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; }
+.vmwp-input-row { display: flex; gap: 8px; align-items: center; position: relative; }
+.vmwp-input-ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--vmwp-t3); display: flex; pointer-events: none; }
+.vmwp-input-ic .vmwp-i { width: 16px; height: 16px; }
+.vmwp .vmwp-input { flex: 1; min-width: 0; height: 40px; padding: 0 12px 0 34px; border: 1px solid #C3C8CE; border-radius: 10px; font-family: "Geist Mono", ui-monospace, Menlo, monospace; font-size: 13px; }
+.vmwp .vmwp-input:focus { border-color: var(--vmwp-blue); box-shadow: 0 0 0 3px rgba(31, 102, 154, .2); outline: 0; }
+.vmwp .vmwp-input-row .button { height: 40px; padding: 0 16px; border-radius: 10px; }
+.vmwp-status { min-height: 20px; margin: 8px 0 0; font-size: 13px; }
+.vmwp-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+.vmwp .vmwp-actions .button-primary { height: 38px; padding: 0 20px; border-radius: 10px; background: var(--vmwp-blue); border-color: var(--vmwp-blue); }
+.vmwp .vmwp-actions .button-primary:hover, .vmwp .vmwp-actions .button-primary:focus { background: #18527C; border-color: #18527C; }
+.vmwp-muted-link { font-size: 13px; color: var(--vmwp-t2); }
+
+.vmwp-ways { display: flex; flex-direction: column; gap: 12px; }
+.vmwp-way { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--vmwp-bd); border-radius: 12px; background: var(--vmwp-bg2); }
+.vmwp-way b { font-size: 14px; }
+.vmwp-way p { margin: 2px 0 0; font-size: 13px; line-height: 20px; color: var(--vmwp-t2); }
+.vmwp-way-ic { width: 34px; height: 34px; border-radius: 10px; background: #E6EFF6; color: var(--vmwp-blue); display: grid; place-items: center; flex: none; }
+.vmwp-way-ic .vmwp-i { width: 18px; height: 18px; }
+.vmwp-code { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.vmwp-code code { padding: 6px 10px; border-radius: 8px; background: #FFFFFF; border: 1px solid var(--vmwp-bd); font-size: 13px; }
+.vmwp-hint { font-size: 12px !important; }
+.vmwp-hint code { font-size: 12px; }
+
+.vmwp-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.vmwp-link { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--vmwp-bd); border-radius: 12px; color: var(--vmwp-ink); text-decoration: none; font-weight: 550; font-size: 14px; }
+.vmwp-link > span:nth-child(2) { flex: 1; }
+.vmwp-link > .vmwp-i { width: 15px; height: 15px; color: var(--vmwp-t3); }
+.vmwp-link:hover, .vmwp-link:focus { border-color: var(--vmwp-blue); color: var(--vmwp-blue); box-shadow: 0 0 0 3px rgba(31, 102, 154, .12); }
+
+@media (max-width: 1100px) {
+	.vmwp-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+	.vmwp-hero { grid-template-columns: 1fr; padding: 28px 24px; }
+	.vmwp-hero-art { display: none; }
+	.vmwp-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+	.vmwp-hero-title { font-size: 28px; line-height: 34px; }
+	.vmwp-links { grid-template-columns: 1fr; }
+	.vmwp-input-row { flex-wrap: wrap; }
+}
+.vmwp-status:empty { min-height: 0; margin: 0; }
+.vmwp-hint code, .vmwp-code code { white-space: nowrap; }

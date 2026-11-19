@@ -1,0 +1,25 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "vouchermat/form",
+	"version": "1.0.0",
+	"title": "Vouchermat form",
+	"category": "widgets",
+	"icon": "tickets-alt",
+	"description": "Gift voucher order form from Vouchermat.",
+	"keywords": [ "vouchermat", "poukaz", "voucher", "dárkový poukaz", "gift card" ],
+	"textdomain": "vouchermat",
+	"attributes": {
+		"form": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"spacing": { "margin": true, "padding": true }
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./editor.css"
+}

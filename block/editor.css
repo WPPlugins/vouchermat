@@ -1,0 +1,16 @@
+/* Block "Vouchermat formulář" in the editor: a sketch of the form (the real one renders on the website). */
+.vmwp-block { border: 1px solid #E3E6EA; border-radius: 14px; background: #FFFFFF; padding: 18px 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0F1E27; max-width: 560px; margin: 0 auto; box-shadow: 0 1px 2px rgba(15, 30, 39, .05); }
+.vmwp-block-h { display: flex; align-items: center; gap: 10px; }
+.vmwp-block-h img { width: 28px; height: 28px; }
+.vmwp-block-h b { font-size: 15px; font-weight: 600; }
+.vmwp-block-pill { margin-left: auto; padding: 3px 10px; border-radius: 999px; background: #E6EFF6; color: #1F669A; font: 500 12px/18px ui-monospace, Menlo, monospace; }
+.vmwp-block-mock { display: flex; flex-direction: column; gap: 10px; margin: 16px 0 12px; padding: 16px; border-radius: 10px; background: #F4F6F8; }
+.vmwp-block-mock span { display: block; border-radius: 6px; background: #DDE2E7; }
+.vmwp-block-mock .l1 { width: 55%; height: 14px; background: #C9D0D6; }
+.vmwp-block-mock .l2 { width: 80%; height: 8px; }
+.vmwp-block-mock .chips, .vmwp-block-mock .inputs { display: flex; gap: 8px; }
+.vmwp-block-mock .chips span { flex: 1; height: 30px; background: #FFFFFF; border: 1px solid #DDE2E7; }
+.vmwp-block-mock .chips span.on { border-color: #1F669A; background: #EEF4F9; }
+.vmwp-block-mock .inputs span { flex: 1; height: 26px; background: #FFFFFF; border: 1px solid #DDE2E7; }
+.vmwp-block-mock .btn { height: 32px; background: #1F669A; border-radius: 8px; }
+.vmwp-block-note { margin: 0; font-size: 13px; line-height: 19px; color: #6B7780; }
