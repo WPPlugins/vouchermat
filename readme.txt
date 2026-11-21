@@ -4,7 +4,7 @@ Tags: gift voucher, gift card, voucher, order form, qr payment
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,10 +19,12 @@ This plugin puts your Vouchermat order form straight into your WordPress pages �
 * **Block "Vouchermat form"** for the block editor and the **[vouchermat]** shortcode for the classic editor and page builders.
 * The form takes your **brand colour, language, header image and texts** from your Vouchermat settings. Nothing else to set up in WordPress.
 * After ordering, the customer sees the **payment details and a QR payment** on the same page (and gets them by e-mail).
-* With **card payments** (Vouchermat Plus) turned on in Vouchermat, the customer can pay by card straight away (Stripe Checkout) and gets the voucher right after paying.
+* With **card payments** (Vouchermat Plus) turned on in Vouchermat, the customer can pay by card straight away (through your Stripe or Comgate account) and gets the voucher right after paying.
+* **Conversion tracking (Vouchermat Plus):** after a purchase the form reports it to the tools you already have on your website – a GA4 e-commerce `purchase` event for Google Tag Manager, `gtag()` for Google Analytics 4 / Google Ads and `fbq()` for Meta Pixel. You choose the tools in the Vouchermat settings; the plugin itself loads no tracking code and sets no cookies.
 * Customers can also **check a voucher's validity** and remaining value inside the form.
 * The form is isolated from your theme's styles (Shadow DOM), so it looks right in any theme and does not change your website's look.
 * Works in Czech, Slovak and English. A multilingual form (Vouchermat Plus) follows your website's language automatically.
+* **WooCommerce (optional):** paid vouchers can be redeemed in your WooCommerce cart – the voucher code works as a coupon worth the remaining value and each redemption is recorded in Vouchermat. You can also sell vouchers as WooCommerce products; Vouchermat issues and e-mails the voucher once the order is paid.
 
 You need a Vouchermat account (the Free plan costs nothing). Services, prices, orders and vouchers are managed in the Vouchermat admin.
 
@@ -34,10 +36,14 @@ This plugin connects to **Vouchermat** (https://vouchermat.com), the service tha
 * When a customer orders, the data they enter in the form (name, e-mail, optionally phone, recipient's name, dedication and delivery address) is sent to `https://vouchermat.com/api/v1/public/order` to create the order. The payment details are then loaded from the same address.
 * When a customer types a delivery address, the text is sent to `https://vouchermat.com/api/v1/public/address` for address suggestions.
 * When a customer chooses to pay by card (only if you have turned on card payments in Vouchermat), the browser is sent to **Stripe Checkout** (`https://checkout.stripe.com`), where the customer enters the card details and pays; Stripe then sends them back to your page. Card details go only to Stripe, never to your website or to Vouchermat. Stripe terms of service: https://stripe.com/legal/ssa, privacy policy: https://stripe.com/privacy
+* If you connected **Comgate** instead of Stripe, the browser is sent to the Comgate payment page (on `comgate.cz`, e.g. `https://pay1.comgate.cz`), where the customer pays by card, Apple Pay, Google Pay or bank transfer; Comgate then sends them back to your page. Payment details go only to Comgate, never to your website or to Vouchermat. Comgate terms of service and personal data information: https://www.comgate.eu/cs/smluvni-dokumenty
 * When a customer checks a voucher, the code is sent to `https://vouchermat.com/api/v1/public/check/…`.
 * The "Check" button in Settings → Vouchermat asks `https://vouchermat.com/api/v1/public/form/…` from your server whether the form exists.
+* WooCommerce only, and only after you click "Connect WooCommerce" and approve the access on WooCommerce's own authorization page: WooCommerce sends the API key it creates to `https://vouchermat.com/woocommerce/callback`. Vouchermat then uses the WooCommerce REST API of your site to create, change and delete coupons with voucher codes, read your products and orders, and register order webhooks, which send new and changed orders to `https://vouchermat.com/woocommerce/webhook`. You can stop this at any time by disconnecting in the Vouchermat settings or revoking the key under WooCommerce → Settings → Advanced → REST API.
 
-No data is sent before a page with the form (or the plugin settings) is opened. The plugin itself stores only the form address in your WordPress database.
+Conversion tracking sends nothing to Vouchermat or anyone else: when you turn it on in Vouchermat, the form only passes the purchase (order number, amount, currency, voucher name) to the Google Tag Manager, Google Analytics or Meta Pixel code that is already on your page, and those tools then work under your own cookie consent.
+
+No data is sent before a page with the form (or the plugin settings) is opened, and no order data before WooCommerce is connected. The plugin itself stores only the form address in your WordPress database.
 
 Vouchermat terms of service: https://vouchermat.com/obchodni-podminky
 
@@ -85,6 +91,10 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 
 == Changelog ==
 
+= 1.1.0 =
+* Conversion tracking (Vouchermat Plus): purchases are reported to Google Tag Manager, Google Analytics 4 / Google Ads and Meta Pixel on your page.
+* WooCommerce: connect the store to Vouchermat – vouchers as coupons in the cart (remaining value, redemptions recorded in Vouchermat) and selling vouchers as WooCommerce products.
+
 = 1.0.2 =
 * Translations are delivered by translate.wordpress.org instead of being bundled.
 
@@ -95,6 +105,9 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 * First version: block, shortcode, settings with form check, Czech and Slovak translations.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Conversion tracking for Google Analytics, Google Ads and Meta Pixel; WooCommerce: vouchers redeemable in the cart and sold as products.
 
 = 1.0.2 =
 Translations now come from translate.wordpress.org.

@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '1.0.0';
+    var VERSION = '1.1.0';
     var script = document.currentScript;
     var ORIGIN = script && script.src ? new URL(script.src, location.href).origin : 'https://vouchermat.com';
     var STORE = 'vouchermat-order-';
@@ -719,6 +719,50 @@
         this.$.addEventListener('click', function (e) { self.copy(e); });
         var top = this.host.getBoundingClientRect().top;
         if (top < 0 || top > window.innerHeight * 0.6) this.host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        this.trackPurchase(o, card);
+    };
+
+    // ------------------------------------------------------------------ conversion tracking (Plus)
+
+    /**
+     * Reports the purchase to the merchant's own tools (Admin → Nastavení → Měření konverzí): a GA4 e-commerce
+     * "purchase" in the GTM dataLayer, gtag('event', 'purchase') and/or fbq('track', 'Purchase'). Once per order
+     * (thank-you reloads, the way back from the card gateway): a transfer order counts when placed, a card one when paid.
+     * Always also fires a DOM event "vouchermat:purchase" on the widget element for custom setups.
+     * Consent is the merchant's: their tools apply their cookie banner, the widget itself sets no cookies.
+     */
+    Widget.prototype.trackPurchase = function (o, card) {
+        var tools = (this.cfg && this.cfg.conversions) || [];
+        if (!tools.length || !o || !o.orderNo) return;
+        if (!o.paid && (card === 'cancel' || card === 'return' || o.cardPending || o.canPayByTransfer === false)) return; // not bought (yet)
+        var key = 'vouchermat-purchase-' + o.orderNo;
+        var seen = false;
+        try { seen = !!window.localStorage.getItem(key); window.localStorage.setItem(key, '1'); } catch (e) { /* storage blocked: report anyway */ }
+        if (seen) return;
+
+        var value = Number(o.amountRaw) || 0, currency = o.currency || 'CZK';
+        var payment = o.paid ? 'card' : 'transfer';
+        var purchase = {
+            transaction_id: String(o.orderNo),
+            affiliation: 'Vouchermat',
+            value: value,
+            currency: currency,
+            payment_type: payment,
+            items: [{ item_id: String(o.orderNo), item_name: o.itemName || 'Voucher', item_category: 'Voucher', price: value, quantity: 1 }]
+        };
+        var has = function (tool) { return tools.indexOf(tool) !== -1; };
+        try {
+            if (has('gtm')) {
+                window.dataLayer = window.dataLayer || [];
+                window.dataLayer.push({ ecommerce: null }); // clear the previous ecommerce object (GTM recommendation)
+                window.dataLayer.push({ event: 'purchase', payment_type: payment, ecommerce: purchase });
+            }
+            if (has('gtag') && typeof window.gtag === 'function') window.gtag('event', 'purchase', purchase);
+            if (has('fbq') && typeof window.fbq === 'function') {
+                window.fbq('track', 'Purchase', { value: value, currency: currency, content_name: purchase.items[0].item_name, content_type: 'product', num_items: 1 }, { eventID: 'vouchermat-' + o.orderNo });
+            }
+        } catch (e) { /* a broken tool on the page must not break the thank-you part */ }
+        try { this.host.dispatchEvent(new CustomEvent('vouchermat:purchase', { bubbles: true, detail: purchase })); } catch (e) { /* old browsers */ }
     };
 
     Widget.prototype.copy = function (e) {

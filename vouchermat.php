@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Vouchermat
  * Description:       The Vouchermat gift voucher order form right on your website. Add the “Vouchermat form” block or the [vouchermat] shortcode.
- * Version:           1.0.2
+ * Version:           1.1.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Vouchermat
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'VOUCHERMAT_VERSION', '1.0.2' );
+define( 'VOUCHERMAT_VERSION', '1.1.0' );
 define( 'VOUCHERMAT_FILE', __FILE__ );
 define( 'VOUCHERMAT_URL', plugin_dir_url( __FILE__ ) );
 define( 'VOUCHERMAT_OPTION', 'vouchermat_settings' );
@@ -161,4 +161,5 @@ function vouchermat_check_form( $form ) {
 
 if ( is_admin() ) {
 	require __DIR__ . '/includes/admin.php';
+	require __DIR__ . '/includes/woocommerce.php';
 }

@@ -251,6 +251,8 @@ function vouchermat_settings_page() {
 			</section>
 		</div>
 
+		<?php vouchermat_woocommerce_card( $icons ); ?>
+
 		<section class="vmwp-card vmwp-manage">
 			<header class="vmwp-card-h">
 				<span class="vmwp-step vmwp-step-icon"><?php echo wp_kses( vouchermat_icon( 'gift' ), $icons ); ?></span>

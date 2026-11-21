@@ -182,3 +182,21 @@ msgstr ""
 msgctxt "block description"
 msgid "Gift voucher order form from Vouchermat."
 msgstr ""
+
+msgid "WooCommerce: vouchers in the cart"
+msgstr ""
+
+msgid "Customers redeem paid vouchers in your WooCommerce cart: the voucher code works as a coupon worth the remaining value, and each redemption shows up in Vouchermat. You can also sell vouchers as WooCommerce products – Vouchermat issues the voucher once the order is paid."
+msgstr ""
+
+msgid "Connected to Vouchermat"
+msgstr ""
+
+msgid "You sign in to Vouchermat, pick the project and then approve access for Vouchermat on the WooCommerce page of this site."
+msgstr ""
+
+msgid "Settings and product assignment"
+msgstr ""
+
+msgid "Connect WooCommerce"
+msgstr ""
