@@ -52,7 +52,7 @@ textarea.of-in{height:auto;padding:12px 14px;resize:vertical}
 .of-chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--bd2);background:var(--bg);flex:none;display:grid;place-items:center;color:var(--a-ink)}
 .of-chk.on{background:var(--a);border-color:var(--a)}
 .of-chk.err{border-color:var(--err)}
-.of-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -2px;padding:2px}
+.of-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 -2px;padding:2px}
 .of-chip{height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--bd2);background:var(--bg);font:inherit;font-size:15px;white-space:nowrap;color:var(--t);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .of-chip .c{color:var(--t3);font-size:13px}
 .of-chip.on{background:var(--t);border-color:var(--t);color:#fff}
@@ -111,7 +111,7 @@ html.of-embedded body.ofb{background:transparent;min-height:0}
 .ofb>.of{padding:12px 8px 24px}
 @media (min-width:600px){.ofb>.of{padding:40px 16px 48px}}
 html.of-embedded .ofb>.of{padding:2px}
-.of a{color:var(--a-text)}
+.of a:not(.of-btn):not(.of-btn2){color:var(--a-text)}
 .of [hidden]{display:none!important}
 .of-sr:focus{outline:0}
 label.of-item{position:relative}

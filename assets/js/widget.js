@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '1.1.0';
+    var VERSION = '1.1.1';
     var script = document.currentScript;
     var ORIGIN = script && script.src ? new URL(script.src, location.href).origin : 'https://vouchermat.com';
     var STORE = 'vouchermat-order-';
@@ -277,7 +277,9 @@
         var single = p.count === 1;
         var h = '<form class="of-card" novalidate>';
 
-        h += '<header class="of-head">' + this.headerHtml() +
+        // the page around the widget may have its own heading: Form settings → "hide the header", or data-header="off"
+        var noHead = c.hideHeader || this.host.getAttribute('data-header') === 'off';
+        if (!noHead) h += '<header class="of-head">' + this.headerHtml() +
             '<h2 class="of-h1">' + esc(c.header.title || t('form.title')) + '</h2>' +
             (c.header.intro ? '<div class="of-prose">' + c.header.intro + '</div>' : '<p class="of-lead">' + esc(t('form.lead')) + '</p>') +
             '</header>';
@@ -318,18 +320,18 @@
                 '<input id="vm-' + name + '" name="' + name + '" class="of-in" ' + attrs + '>' + (hint || '') + '</div>';
         };
         h += '<fieldset class="of-sec">' + leg(t('form.stepDetails')) + '<div class="of-2">' +
-            field('jmeno', esc(t('form.firstName')), 'autocomplete="given-name" required') +
-            field('prijmeni', esc(t('form.lastName')), 'autocomplete="family-name" required') + '</div>' +
-            field('email', esc(t('form.email')), 'type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required', '<span class="of-hint" data-hint>' + esc(t((c.payments || []).join() === 'card' ? 'form.emailHintCard' : 'form.emailHint')) + '</span>') +
-            (f.phone ? field('phone', esc(t('form.phone')) + opt, 'type="tel" autocomplete="tel" inputmode="tel"') : '') +
+            field('jmeno', esc(t('form.firstName')), 'autocomplete="given-name" placeholder="' + esc(t('form.ph.firstName')) + '" required') +
+            field('prijmeni', esc(t('form.lastName')), 'autocomplete="family-name" placeholder="' + esc(t('form.ph.lastName')) + '" required') + '</div>' +
+            field('email', esc(t('form.email')), 'type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="' + esc(t('form.ph.email')) + '" required', '<span class="of-hint" data-hint>' + esc(t((c.payments || []).join() === 'card' ? 'form.emailHintCard' : 'form.emailHint')) + '</span>') +
+            (f.phone ? field('phone', esc(t('form.phone')) + opt, 'type="tel" autocomplete="tel" inputmode="tel" placeholder="' + esc(t('form.ph.phone')) + '"') : '') +
             '</fieldset>';
 
         // 3 · recipient
         if (f.recipient || f.dedication) {
             h += '<fieldset class="of-sec">' + leg(t('form.stepFor'));
-            if (f.recipient) h += field('jmeno_odarovaneho', esc(t('form.recipient')) + opt, 'autocomplete="off"');
+            if (f.recipient) h += field('jmeno_odarovaneho', esc(t('form.recipient')) + opt, 'autocomplete="off" placeholder="' + esc(t('form.ph.recipient')) + '"');
             if (f.dedication) h += '<div class="of-f"><label class="of-lab" for="vm-content">' + esc(t('form.dedication')) + opt + '</label>' +
-                '<textarea id="vm-content" name="content" class="of-in" rows="2" maxlength="100"></textarea><span class="of-hint" data-count aria-live="polite" style="text-align:right">0 / 100</span></div>';
+                '<textarea id="vm-content" name="content" class="of-in" rows="2" maxlength="100" placeholder="' + esc(t('form.ph.dedication')) + '"></textarea><div style="display:flex;gap:12px;justify-content:space-between">' + (f.dedicationOnVoucher ? '<span class="of-hint">' + esc(t('form.dedicationHint')) + '</span>' : '') + '<span class="of-hint" data-count aria-live="polite" style="margin-left:auto">0 / 100</span></div></div>';
             h += '</fieldset>';
         }
 
@@ -372,7 +374,8 @@
         // terms + validity
         var terms = f.termsUrl ? '<a class="of-a" href="' + esc(f.termsUrl) + '" target="_blank" rel="noopener">' + esc(t('form.terms')) + '</a>' : esc(t('form.terms'));
         h += '<div class="of-sec" style="gap:12px"><div class="of-err-host" data-field="accept"><label class="of-check"><input type="checkbox" name="accept" class="of-sr" required>' +
-            '<span class="of-chk" aria-hidden="true">' + icon(IC.check, 'width:16px;height:16px;stroke-width:3') + '</span><span>' + esc(t('form.agree')) + ' ' + terms + '</span></label></div>' +
+            '<span class="of-chk" aria-hidden="true">' + icon(IC.check, 'width:16px;height:16px;stroke-width:3') + '</span><span>' + esc(t('form.agree')) + ' ' + terms + '</span></label>' +
+            '<p class="of-hint" style="padding-left:36px;margin:-6px 0 0">' + esc(t('form.privacy', { name: c.project.name })) + (f.privacyUrl ? ' ' + esc(t('form.privacyMore')) + ' <a class="of-a" href="' + esc(f.privacyUrl) + '" target="_blank" rel="noopener">' + esc(t('form.privacyLink')) + '</a>.' : '') + '</p></div>' +
             '<div class="of-alert info">' + icon(IC.cal) + '<span>' + esc(c.validity) + '</span></div></div>';
 
         // summary + submit

@@ -4,7 +4,7 @@ Tags: gift voucher, gift card, voucher, order form, qr payment
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,6 +91,11 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 
 == Changelog ==
 
+= 1.1.1 =
+* Order form: example placeholders in the customer fields, voucher validity shown in months or weeks, a note that the value can be used gradually.
+* Order form: a short personal data notice under the terms consent, with a link to the merchant's privacy policy when set in Vouchermat.
+* Dedication: the form says the text is printed on the voucher only when the voucher design contains it.
+
 = 1.1.0 =
 * Conversion tracking (Vouchermat Plus): purchases are reported to Google Tag Manager, Google Analytics 4 / Google Ads and Meta Pixel on your page.
 * WooCommerce: connect the store to Vouchermat – vouchers as coupons in the cart (remaining value, redemptions recorded in Vouchermat) and selling vouchers as WooCommerce products.
@@ -105,6 +110,9 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 * First version: block, shortcode, settings with form check, Czech and Slovak translations.
 
 == Upgrade Notice ==
+
+= 1.1.1 =
+Clearer order form: field placeholders, validity in months, personal data notice.
 
 = 1.1.0 =
 Conversion tracking for Google Analytics, Google Ads and Meta Pixel; WooCommerce: vouchers redeemable in the cart and sold as products.
