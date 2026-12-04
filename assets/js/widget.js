@@ -42,6 +42,7 @@
         err: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 8v4M12 16h.01',
         back: 'M15 18l-6-6 6-6',
         check: 'M20 6 9 17l-5-5',
+        calendar: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2',
         tag: 'M12 2H2v10l9.29 9.29a1 1 0 0 0 1.41 0l8.59-8.59a1 1 0 0 0 0-1.41ZM7 7h.01',
         cal: 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM16 2v4M8 2v4M3 10h18',
         search: 'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16M21 21l-4.3-4.3',
@@ -250,6 +251,10 @@
             h += '<div style="display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08)">' + res.rows.map(function (r) {
                 return '<div class="of-row"><span class="k">' + esc(r[0]) + '</span><span class="v' + (r[2] ? ' of-mono' : '') + '">' + esc(r[1]) + '</span></div>';
             }).join('') + '</div>';
+        }
+        // online booking: our booking page (checks the voucher, shows the code) in a new tab — the widget stays
+        if (res.booking && res.booking.url) {
+            h += '<a class="of-btn" href="' + esc(res.booking.url) + '" target="_blank" rel="noopener" style="margin-top:6px">' + icon(IC.calendar) + esc(res.booking.label) + '</a>';
         }
         return h + '</section>';
     };
