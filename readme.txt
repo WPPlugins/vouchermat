@@ -4,7 +4,7 @@ Tags: gift voucher, gift card, voucher, order form, qr payment
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,6 +21,7 @@ This plugin puts your Vouchermat order form straight into your WordPress pages �
 * After ordering, the customer sees the **payment details and a QR payment** on the same page (and gets them by e-mail).
 * With **card payments** (Vouchermat Plus) turned on in Vouchermat, the customer can pay by card straight away (through your Stripe or Comgate account) and gets the voucher right after paying.
 * **Conversion tracking (Vouchermat Plus):** after a purchase the form reports it to the tools you already have on your website – a GA4 e-commerce `purchase` event for Google Tag Manager, `gtag()` for Google Analytics 4 / Google Ads and `fbq()` for Meta Pixel. You choose the tools in the Vouchermat settings; the plugin itself loads no tracking code and sets no cookies.
+* **Custom amounts and quantity discounts:** customers can type their own voucher amount within a range you set, and – while you run a sales promotion in Vouchermat – buy several vouchers of one service at once with a discount (e.g. 15 % off from 3 vouchers), each for a different recipient, in one payment.
 * Customers can also **check a voucher's validity** and remaining value inside the form.
 * The form is isolated from your theme's styles (Shadow DOM), so it looks right in any theme and does not change your website's look.
 * Works in Czech, Slovak and English. A multilingual form (Vouchermat Plus) follows your website's language automatically.
@@ -91,6 +92,10 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 
 == Changelog ==
 
+= 1.1.2 =
+* Services with a custom value: the customer types the voucher amount within the range set in Vouchermat or picks one of three suggested amounts.
+* Quantity discount: while a sales promotion runs in Vouchermat, the customer can buy several vouchers of one service at once with a discount, each for a different recipient, and pays for all of them in one payment.
+
 = 1.1.1 =
 * Order form: example placeholders in the customer fields, voucher validity shown in months or weeks, a note that the value can be used gradually.
 * Order form: a short personal data notice under the terms consent, with a link to the merchant's privacy policy when set in Vouchermat.
@@ -110,6 +115,9 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 * First version: block, shortcode, settings with form check, Czech and Slovak translations.
 
 == Upgrade Notice ==
+
+= 1.1.2 =
+Custom voucher amounts and quantity discounts (several vouchers in one order).
 
 = 1.1.1 =
 Clearer order form: field placeholders, validity in months, personal data notice.

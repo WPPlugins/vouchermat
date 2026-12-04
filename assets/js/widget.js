@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '1.1.1';
+    var VERSION = '1.1.2';
     var script = document.currentScript;
     var ORIGIN = script && script.src ? new URL(script.src, location.href).origin : 'https://vouchermat.com';
     var STORE = 'vouchermat-order-';
@@ -27,6 +27,14 @@
     function fill(text, params) {
         return String(text || '').replace(/%(\w+)%/g, function (m, k) { return params && k in params ? params[k] : m; });
     }
+    // "poukaz|poukazy|poukazů" (cs, sk) / "voucher|vouchers" (en)
+    function plural(forms, n) {
+        var f = String(forms || '').split('|');
+        if (f.length < 3) return n === 1 ? f[0] : f[f.length - 1];
+        return n === 1 ? f[0] : (n >= 2 && n <= 4 ? f[1] : f[2]);
+    }
+    // a translated text with <b>…</b> kept as bold, everything else escaped
+    function bold(text) { return esc(text).replace(/&lt;(\/?)b&gt;/g, '<$1b>'); }
     function icon(d, style) {
         return '<svg class="of-i" viewBox="0 0 24 24" aria-hidden="true"' + (style ? ' style="' + style + '"' : '') + '><path d="' + d + '"/></svg>';
     }
@@ -34,6 +42,7 @@
         err: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 8v4M12 16h.01',
         back: 'M15 18l-6-6 6-6',
         check: 'M20 6 9 17l-5-5',
+        tag: 'M12 2H2v10l9.29 9.29a1 1 0 0 0 1.41 0l8.59-8.59a1 1 0 0 0 0-1.41ZM7 7h.01',
         cal: 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM16 2v4M8 2v4M3 10h18',
         search: 'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16M21 21l-4.3-4.3',
         copy: 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2ZM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2',
@@ -283,6 +292,9 @@
             '<h2 class="of-h1">' + esc(c.header.title || t('form.title')) + '</h2>' +
             (c.header.intro ? '<div class="of-prose">' + c.header.intro + '</div>' : '<p class="of-lead">' + esc(t('form.lead')) + '</p>') +
             '</header>';
+        // Prodejní akce — množstevní sleva: the strip at the top
+        var Q = c.quantity || null;
+        if (Q && Q.banner !== null && Q.banner !== undefined) h += '<div class="of-promo">' + icon(IC.tag) + '<span>' + esc(Q.banner !== '' ? Q.banner : t('form.qty.banner', { from: Q.from, pct: Q.pct })) + '</span></div>';
         h += '<div class="of-alert err" role="alert" tabindex="-1" data-errors hidden></div>';
 
         // 1 · voucher
@@ -304,7 +316,7 @@
             if (g.name !== null && p.groups.length > 1) h += '<div class="of-gh">' + esc(g.name) + '</div>';
             g.items.forEach(function (it) {
                 h += '<label class="of-item" data-item data-cat="' + esc(it.cat) + '" data-text="' + esc(it.name + ' ' + it.desc + ' ' + (g.name || '')) + '"' + (it.extra ? ' data-extra' : '') + '>' +
-                    '<input type="radio" name="hodnota" value="' + it.id + '" class="of-sr" data-name="' + esc(it.name) + '" data-price="' + esc(it.price) + '"' + (single ? ' checked' : '') + '>' +
+                    '<input type="radio" name="hodnota" value="' + it.id + '" class="of-sr" data-name="' + esc(it.name) + '" data-price="' + esc(it.price) + '" data-value="' + esc(it.value) + '" data-currency="' + esc(it.currency) + '"' + (it.amount ? ' data-amount="' + esc(JSON.stringify(it.amount)) + '"' : '') + (single ? ' checked' : '') + '>' +
                     (single ? '' : '<span class="of-radio" aria-hidden="true"></span>') +
                     '<span class="tx"><span class="nm">' + esc(it.name) + '</span>' + (it.desc ? '<span class="ds">' + esc(it.desc) + '</span>' : '') + '</span>' +
                     '<span class="pr">' + esc(it.price) + '</span></label>';
@@ -312,7 +324,24 @@
             if (g.more) h += '<button type="button" class="of-more" data-more>' + esc(t('form.more', { n: g.more })) + '</button>';
             h += '</div>';
         });
-        h += '<p class="of-hint" data-none hidden>' + esc(t('form.nothingFound')) + '</p></div></div></fieldset>';
+        h += '<p class="of-hint" data-none hidden>' + esc(t('form.nothingFound')) + '</p></div></div>';
+        // a service with a range: the customer types the value (or picks one of three round ones)
+        h += '<div class="of-f of-err-host" data-field="amount" data-amount-box style="margin-top:14px" hidden>' +
+            '<label class="of-lab" for="vm-amount">' + esc(t('form.amount')) + '</label>' +
+            '<div style="position:relative"><input id="vm-amount" name="amount" class="of-in" type="text" inputmode="numeric" autocomplete="off" style="padding-right:56px">' +
+            '<span data-amount-cur style="position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--t3);pointer-events:none"></span></div>' +
+            '<div class="of-chips" data-amount-presets role="group" aria-label="' + esc(t('form.amount')) + '"></div>' +
+            '<p class="of-hint" data-amount-hint></p></div>';
+        // množstevní sleva: number of vouchers, a nudge below the threshold, the saving above it
+        if (Q) h += '<div class="of-f" data-qty-box style="margin-top:14px"><span class="of-lab" id="vm-qty-l">' + esc(t('form.qty.label')) + '</span>' +
+            '<div style="display:flex;align-items:center;gap:12px"><div class="of-qty" role="group" aria-labelledby="vm-qty-l" data-qty-ctl>' +
+            '<button type="button" data-qty-step="-1" aria-label="' + esc(t('form.qty.less')) + '">' + icon('M5 12h14') + '</button>' +
+            '<input name="quantity" type="number" inputmode="numeric" min="1" max="' + Q.max + '" value="1" aria-label="' + esc(t('form.qty.label')) + '" data-qty-in>' +
+            '<button type="button" data-qty-step="1" aria-label="' + esc(t('form.qty.more')) + '">' + icon('M5 12h14M12 5v14') + '</button></div>' +
+            '<span class="of-hint" data-qty-each></span></div>' +
+            '<div class="of-nudge" data-qty-nudge hidden><span></span><button type="button" class="of-btn2" data-qty-add></button></div>' +
+            '<div class="of-saved" role="status" data-qty-saved hidden>' + icon(IC.check) + '<span></span></div></div>';
+        h += '</fieldset>';
 
         // 2 · customer
         var field = function (name, label, attrs, hint) {
@@ -329,8 +358,12 @@
         // 3 · recipient
         if (f.recipient || f.dedication) {
             h += '<fieldset class="of-sec">' + leg(t('form.stepFor'));
-            if (f.recipient) h += field('jmeno_odarovaneho', esc(t('form.recipient')) + opt, 'autocomplete="off" placeholder="' + esc(t('form.ph.recipient')) + '"');
-            if (f.dedication) h += '<div class="of-f"><label class="of-lab" for="vm-content">' + esc(t('form.dedication')) + opt + '</label>' +
+            if (Q) h += '<label class="of-check" data-per-recipient-box hidden><input type="checkbox" name="per_recipient" value="1" class="of-sr" data-per-recipient>' +
+                '<span class="of-chk" aria-hidden="true">' + icon(IC.check, 'width:16px;height:16px;stroke-width:3') + '</span><span>' + esc(t('form.qty.perRecipient')) + '</span></label>' +
+                '<div data-recipients style="display:flex;flex-direction:column;gap:12px" hidden></div>' +
+                '<p class="of-hint" data-recipients-note hidden>' + esc(t('form.qty.oneDelivery')) + '</p>';
+            if (f.recipient) h += field('jmeno_odarovaneho', esc(t('form.recipient')) + opt, 'autocomplete="off" placeholder="' + esc(t('form.ph.recipient')) + '"').replace('<div ', '<div data-one-recipient ');
+            if (f.dedication) h += '<div class="of-f" data-one-recipient><label class="of-lab" for="vm-content">' + esc(t('form.dedication')) + opt + '</label>' +
                 '<textarea id="vm-content" name="content" class="of-in" rows="2" maxlength="100" placeholder="' + esc(t('form.ph.dedication')) + '"></textarea><div style="display:flex;gap:12px;justify-content:space-between">' + (f.dedicationOnVoucher ? '<span class="of-hint">' + esc(t('form.dedicationHint')) + '</span>' : '') + '<span class="of-hint" data-count aria-live="polite" style="margin-left:auto">0 / 100</span></div></div>';
             h += '</fieldset>';
         }
@@ -381,10 +414,14 @@
         // summary + submit
         h += '<section class="of-sec" style="gap:12px"><h3 class="of-leg">' + esc(t('form.summary')) + '</h3><div class="of-sum">' +
             '<div class="of-row"><span class="k">' + esc(t('form.voucher')) + '</span><span class="v" data-sum-item>' + esc(t('form.choose')) + '</span></div>' +
+            (Q ? '<div class="of-row" data-sum-qty hidden><span class="k">' + esc(t('form.qty.count')) + '</span><span class="v"></span></div>' +
+                '<div class="of-row" data-sum-sub hidden><span class="k">' + esc(t('form.qty.subtotal')) + '</span><span class="v"></span></div>' +
+                '<div class="of-row" data-sum-disc hidden><span class="k"></span><span class="v ok"></span></div>' : '') +
             (types.length ? '<div class="of-row"><span class="k">' + esc(t('form.stepDelivery')) + '</span><span class="v" data-sum-delivery>' + (types.length === 1 ? esc(deliv[types[0]][0]) : '—') + '</span></div>' : '') +
             '<div class="of-row"><span class="k">' + esc(t('form.payment')) + '</span><span class="v" data-sum-payment>' + esc(payL[pays[0]][0]) + '</span></div>' +
             '<div class="of-row tot"><span>' + esc(t('form.total')) + '</span><span class="v" data-sum-total>—</span></div></div>' +
             '<button type="submit" class="of-btn" data-submit><span class="of-spin" data-spin hidden aria-hidden="true"></span><span data-submit-label aria-live="polite">' + esc(t('form.order')) + '</span></button>' +
+            (Q ? '<p class="of-hint" style="text-align:center" data-qty-get hidden></p>' : '') +
             '<p class="of-hint" style="text-align:center" data-pay-hint>' + esc(t(pays[0] === 'card' ? 'form.afterPayCard' : 'form.afterPay')) + '</p>' + this.verifyHtml() + '</section>';
 
         // honeypot: invisible to people, bots fill it in
@@ -430,13 +467,128 @@
         this.qa('[data-more]').forEach(function (b) { b.addEventListener('click', function () { b.closest('[data-group]').setAttribute('data-open', ''); applyFilter(); }); });
         applyFilter();
 
+        // a service with a range: value field + quick picks, shown for the checked item
+        var amtBox = this.q('[data-amount-box]'), amtIn = form.elements.amount, amtShown = null;
+        var setupAmount = function (item) {
+            var a = amountOf(item);
+            amtBox.hidden = !a;
+            if (!a) { amtShown = null; return null; }
+            if (amtShown !== item) {
+                amtShown = item;
+                amtBox.querySelector('[data-amount-cur]').textContent = a.symbol;
+                var n = function (v) { try { return new Intl.NumberFormat(self.cfg.lang || 'cs').format(v).replace(/[\u00a0\u202f]/g, ' '); } catch (e) { return String(v); } };
+                amtIn.setAttribute('placeholder', n(a.min) + ' – ' + n(a.max));
+                amtBox.querySelector('[data-amount-hint]').textContent = t('form.amountHint', { range: item.getAttribute('data-price') });
+                var chips = amtBox.querySelector('[data-amount-presets]');
+                chips.innerHTML = '';
+                chips.hidden = !a.presets.length;
+                a.presets.forEach(function (p) {
+                    var b = document.createElement('button');
+                    b.type = 'button'; b.className = 'of-chip'; b.setAttribute('data-preset', String(p.value)); b.textContent = p.label;
+                    chips.appendChild(b);
+                });
+            }
+            var v = amountValue(form);
+            self.qa('[data-preset]', amtBox).forEach(function (b) { var on = String(v) === b.getAttribute('data-preset'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+            if (v === null || v < a.min || v > a.max) return null;
+            try { return new Intl.NumberFormat(self.cfg.lang || 'cs', { style: 'currency', currency: a.currency, maximumFractionDigits: 0 }).format(v).replace(/\u00a0/g, ' '); }
+            catch (e) { return v + ' ' + a.symbol; }
+        };
+        amtBox.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-preset]');
+            if (!b) return;
+            amtIn.value = b.getAttribute('data-preset');
+            self.clearError(amtBox);
+            refresh();
+        });
+        amtIn.addEventListener('input', function () { refresh(); });
+
         // live summary
         var label = this.q('[data-submit-label]');
+        var Q = this.cfg.quantity || null, qtyIn = Q && form.elements.quantity;
+        var qtyOf = function () { var n = qtyIn ? parseInt(qtyIn.value, 10) : 1; return Math.max(1, Math.min(Q ? Q.max : 1, isNaN(n) ? 1 : n)); };
+        var money = function (v, cur) {
+            try { return new Intl.NumberFormat(self.cfg.lang || 'cs', { style: 'currency', currency: cur || 'CZK', maximumFractionDigits: 0 }).format(v).replace(/[\u00a0\u202f]/g, ' '); }
+            catch (e) { return v + ' ' + (cur || ''); }
+        };
+        var unitPrice = function (value, pct) { return Math.round(value * (100 - pct) / 100); }; // = QuantityDiscount::unitPrice()
+        // one card per voucher with its own recipient name and dedication; typed texts survive changing the count
+        var renderRecipients = function (n) {
+            var wrap = self.q('[data-recipients]');
+            if (!wrap) return;
+            var per = self.q('[data-per-recipient]');
+            var on = n > 1 && per.checked;
+            self.q('[data-per-recipient-box]').hidden = n < 2;
+            wrap.hidden = !on;
+            self.q('[data-recipients-note]').hidden = !on;
+            self.qa('[data-one-recipient]').forEach(function (el) { el.hidden = on; });
+            var cards = self.qa('[data-recip]', wrap);
+            for (var i = cards.length; i < n; i++) {
+                var card = document.createElement('div');
+                card.className = 'of-recip'; card.setAttribute('data-recip', '');
+                var h = '<span class="of-recip-h"></span>';
+                if (self.cfg.fields.recipient) h += '<div class="of-f"><label class="of-lab" for="vm-rn' + i + '">' + esc(t('form.recipient')) + ' <span class="opt">' + esc(t('form.optional')) + '</span></label><input id="vm-rn' + i + '" class="of-in" data-rname maxlength="100" autocomplete="off"></div>';
+                if (self.cfg.fields.dedication) h += '<div class="of-f"><label class="of-lab" for="vm-rd' + i + '">' + esc(t('form.dedication')) + ' <span class="opt">' + esc(t('form.optional')) + '</span></label><textarea id="vm-rd' + i + '" class="of-in" data-rded rows="2" maxlength="100"></textarea></div>';
+                card.innerHTML = h;
+                wrap.appendChild(card);
+            }
+            self.qa('[data-recip]', wrap).forEach(function (card, i) {
+                card.hidden = i >= n;
+                card.querySelector('.of-recip-h').textContent = t('form.qty.voucherOf', { i: i + 1, n: n });
+            });
+        };
+        if (qtyIn) {
+            var setQty = function (n) { qtyIn.value = String(Math.max(1, Math.min(Q.max, n))); refresh(); };
+            this.qa('[data-qty-step]').forEach(function (b) { b.addEventListener('click', function () { setQty(qtyOf() + parseInt(b.getAttribute('data-qty-step'), 10)); }); });
+            this.q('[data-qty-add]').addEventListener('click', function () { setQty(Q.from); });
+            qtyIn.addEventListener('input', function () { refresh(); });
+            qtyIn.addEventListener('change', function () { setQty(qtyOf()); });
+            var perBox = this.q('[data-per-recipient]');
+            if (perBox) perBox.addEventListener('change', function () { refresh(); });
+        }
         var refresh = function () {
             var item = form.querySelector('input[name="hodnota"]:checked');
+            var price = item ? (setupAmount(item) || item.getAttribute('data-price')) : (setupAmount(null), '');
+            if (qtyIn) {
+                // the value of one voucher: the service's, or the amount the customer typed
+                var range = amountOf(item);
+                var unit = item ? (range ? amountValue(form) : parseInt(item.getAttribute('data-value'), 10)) : null;
+                if (range && unit !== null && (unit < range.min || unit > range.max)) unit = null;
+                var cur = item ? (range ? range.currency : item.getAttribute('data-currency')) : 'CZK';
+                var n = qtyOf(), pct = n >= Q.from ? Q.pct : 0;
+                var ok = unit !== null && !isNaN(unit) && unit > 0;
+                var full = ok ? unit * n : 0, total = ok ? unitPrice(unit, pct) * n : 0;
+                self.q('[data-qty-ctl]').classList.toggle('on', pct > 0);
+                self.q('[data-qty-step="-1"]').disabled = n <= 1;
+                self.q('[data-qty-step="1"]').disabled = n >= Q.max;
+                self.q('[data-qty-each]').textContent = ok ? t('form.qty.each', { price: money(unit, cur) }) : '';
+                var nudge = self.q('[data-qty-nudge]'), missing = Q.from - n;
+                nudge.hidden = !(ok && n > 1 && missing > 0);
+                if (!nudge.hidden) {
+                    nudge.querySelector('span').innerHTML = bold(t('form.qty.nudge', { n: missing + ' ' + plural(t('form.qty.pieces'), missing), save: money(unit * Q.from - unitPrice(unit, Q.pct) * Q.from, cur), pct: Q.pct }));
+                    nudge.querySelector('[data-qty-add]').textContent = '+ ' + missing;
+                }
+                var saved = self.q('[data-qty-saved]');
+                saved.hidden = !(ok && pct > 0);
+                if (!saved.hidden) saved.querySelector('span').textContent = t('form.qty.applied', { pct: pct, save: money(full - total, cur) });
+                var row = function (sel, show, k, v) {
+                    var r = self.q(sel); if (!r) return;
+                    r.hidden = !show;
+                    if (k !== null) r.querySelector('.k').textContent = k;
+                    r.querySelector('.v').textContent = v;
+                };
+                row('[data-sum-qty]', ok && n > 1, null, ok ? n + ' × ' + money(unit, cur) : '');
+                row('[data-sum-sub]', ok && pct > 0, null, money(full, cur));
+                row('[data-sum-disc]', ok && pct > 0, t('form.qty.discount', { pct: pct }), '−' + money(full - total, cur));
+                var get = self.q('[data-qty-get]');
+                get.hidden = !(ok && n > 1);
+                if (!get.hidden) get.textContent = t('form.qty.youGet', { n: n + ' ' + plural(t('form.qty.piecesSep'), n), value: money(unit, cur) });
+                if (ok && n > 1) price = money(total, cur);
+                renderRecipients(n);
+            }
             self.q('[data-sum-item]').textContent = item ? item.getAttribute('data-name') : t('form.choose');
-            self.q('[data-sum-total]').textContent = item ? item.getAttribute('data-price') : '—';
-            label.textContent = t('form.order') + (item ? ' ' + item.getAttribute('data-price') : '');
+            self.q('[data-sum-total]').textContent = item ? price : '—';
+            label.textContent = t('form.order') + (item ? ' ' + price : '');
             var del = form.querySelector('input[name="type"]:checked');
             var sumDel = self.q('[data-sum-delivery]');
             if (sumDel && del) sumDel.textContent = del.getAttribute('data-label');
@@ -534,8 +686,12 @@
 
     // ------------------------------------------------------------------ validation + submit
 
+    // a service with a range: {min, max, currency, symbol, presets} on the radio, the typed value as a whole number
+    function amountOf(item) { try { return item && item.getAttribute('data-amount') ? JSON.parse(item.getAttribute('data-amount')) : null; } catch (e) { return null; } }
+    function amountValue(form) { var v = form.elements.amount ? form.elements.amount.value.replace(/[\s\u00a0\u202f]/g, '') : ''; return /^\d+$/.test(v) ? parseInt(v, 10) : null; }
+
     var ERR = { // field → [message key, short label key] (same rules as the server)
-        hodnota: ['voucher', 'voucherShort'], jmeno: ['firstName', 'firstNameShort'], prijmeni: ['lastName', 'lastNameShort'],
+        hodnota: ['voucher', 'voucherShort'], amount: ['amount', 'amountShort'], jmeno: ['firstName', 'firstNameShort'], prijmeni: ['lastName', 'lastNameShort'],
         email: ['email', 'emailShort'], phone: ['phone', 'phoneShort'], type: ['delivery', 'deliveryShort'],
         delivery_street: ['address', 'addressShort'], accept: ['terms', 'termsShort']
     };
@@ -565,7 +721,10 @@
     Widget.prototype.validate = function () {
         var form = this.form, t = this.t.bind(this), errors = {};
         var val = function (n) { var el = form.elements[n]; return el && el.value ? el.value.trim() : ''; };
-        if (!form.querySelector('input[name="hodnota"]:checked')) errors.hodnota = t('err.voucher');
+        var picked = form.querySelector('input[name="hodnota"]:checked');
+        if (!picked) errors.hodnota = t('err.voucher');
+        var range = amountOf(picked), av = amountValue(form);
+        if (range && (av === null || av < range.min || av > range.max)) errors.amount = t('err.amount', { range: picked.getAttribute('data-price') });
         if (!val('jmeno')) errors.jmeno = t('err.firstName');
         if (!val('prijmeni')) errors.prijmeni = t('err.lastName');
         var em = val('email');
@@ -613,9 +772,22 @@
         var body = { slug: this.slug, lang: this.cfg.lang, formToken: this.cfg.formToken, website: form.elements.website.value, accept: true };
         var checked = form.querySelector('input[name="hodnota"]:checked');
         body.service = checked ? Number(checked.value) : 0;
+        if (amountOf(checked)) body.amount = amountValue(form);
         ['jmeno', 'prijmeni', 'email', 'phone', 'jmeno_odarovaneho', 'content', 'delivery_street'].forEach(function (n) {
             if (form.elements[n]) body[n] = form.elements[n].value;
         });
+        // množstevní sleva: pieces + one recipient per voucher ("Každý poukaz je pro někoho jiného")
+        if (form.elements.quantity) {
+            body.quantity = Math.max(1, parseInt(form.elements.quantity.value, 10) || 1);
+            var per = this.q('[data-per-recipient]');
+            if (body.quantity > 1 && per && per.checked) {
+                body.recipients = this.qa('[data-recip]').slice(0, body.quantity).map(function (card) {
+                    var n = card.querySelector('[data-rname]'), d = card.querySelector('[data-rded]');
+                    return { name: n ? n.value : '', dedication: d ? d.value : '' };
+                });
+                body.jmeno_odarovaneho = ''; body.content = '';
+            }
+        }
         var del = form.querySelector('input[name="type"]:checked') || form.querySelector('input[name="type"][type="hidden"]');
         if (del) body.type = del.value;
         body.payment = this.payment().value;
@@ -662,7 +834,10 @@
                 '<span class="tx"><span class="k">' + esc(label) + '</span><span class="v' + (mono === false ? '' : ' of-mono') + '">' + esc(display || value) + '</span></span>' +
                 '<button type="button" class="of-ib" data-copy="' + esc(value) + '" aria-label="' + esc(t('thanks.copy') + ': ' + label) + '">' + icon(IC.copy) + '</button></div>';
         };
-        var rows = copyRow(t('thanks.amount'), o.amountRaw, o.amount, true, false);
+        // množstevní sleva: several vouchers paid together
+        var g = o.group || null;
+        var amountLabel = !g ? t('thanks.amount') : (g.pct ? t('thanks.group.amount', { n: g.count, value: g.value, pct: g.pct }) : t('thanks.group.amountNoDiscount', { n: g.count, value: g.value }));
+        var rows = copyRow(amountLabel, o.amountRaw, o.amount, true, false);
         if (o.account) rows += copyRow(t('thanks.account'), o.account, o.account.replace('/', ' / '));
         if (o.vs) rows += copyRow(t('thanks.vs'), o.vs);
         if (o.iban) rows += copyRow(t('thanks.iban'), o.iban, o.iban.replace(/(.{4})/g, '$1 ').trim());
@@ -670,7 +845,15 @@
 
         var step2 = o.delivery === 'address' ? (o.deliveryStreet ? t('thanks.stepAddressTo', { address: o.deliveryStreet }) : t('thanks.stepAddress'))
             : o.delivery === 'personal' ? (o.pickupAddress ? t('thanks.stepPersonalAt', { address: o.pickupAddress }) : t('thanks.stepPersonal'))
-            : t('thanks.stepEmail');
+            : g ? t(o.paid ? 'thanks.group.stepEmailPaid' : 'thanks.group.stepEmail', { email: o.email }) : t('thanks.stepEmail');
+        var pieces = g ? g.count + ' ' + plural(t('form.qty.pieces'), g.count) : '';
+        var vouchers = g ? '<section class="of-sec" style="gap:12px"><div style="display:flex;flex-direction:column;gap:2px"><h3 class="of-leg">' + esc(t('thanks.group.title')) + '</h3>' +
+            '<span class="of-hint">' + esc(t('thanks.group.hint')) + '</span></div><div class="of-list" style="gap:8px">' +
+            g.vouchers.map(function (v) {
+                return '<div class="of-vrow"><span class="n">' + v.no + '</span><span class="tx"><b>' + esc((o.itemName || '') + ' · ' + g.value) + '</b><span class="of-hint">' +
+                    esc(v.name ? t('thanks.group.for', { name: v.name }) : t('thanks.group.noName')) + '</span></span>' +
+                    '<span class="st' + (v.paid ? ' ok' : '') + '">' + esc(t(v.paid ? 'thanks.group.paid' : 'thanks.group.waiting')) + '</span></div>';
+            }).join('') + '</div></section>' : '';
 
         var h = '<main class="of-card" style="gap:28px">' +
             '<header class="of-head" style="align-items:flex-start">' +
@@ -678,21 +861,24 @@
             '<h2 class="of-h1">' + esc(t(o.paid ? 'thanks.paidTitle' : 'thanks.title')) + '</h2>' +
             '<p class="of-lead">' + esc(o.paid ? (o.delivery === 'address' ? t('thanks.paidLeadAddress') : t('thanks.paidLead', { email: o.email }))
                 : o.firstName ? t('thanks.thanksName', { name: o.firstName, email: o.email }) : t('thanks.thanks', { email: o.email })) + '</p>' +
+            (g ? '<p class="of-lead" style="margin-top:-8px">' + bold(g.pct ? t('thanks.group.lead', { count: pieces, pct: g.pct }) : t('thanks.group.leadNoDiscount', { count: pieces })) + '</p>' : '') +
             '<span class="of-hint">' + esc(t('thanks.orderNo')) + ' <span class="of-mono" style="color:var(--t)">' + esc(o.orderNo) + '</span></span></header>' +
             (o.cardPending ? '<div class="of-alert info" role="status">' + icon(IC.clock) + '<span>' + esc(t('thanks.cardPending')) + ' <button type="button" class="of-a" data-reload style="background:none;border:0;padding:0;font:inherit;cursor:pointer">' + esc(t('thanks.reload')) + '</button></span></div>' : '') +
             (!o.paid && (card === 'cancel' || card === 'error') ? '<div class="of-alert err" role="alert">' + icon(IC.err) + '<span>' + esc(t(card === 'error' ? 'thanks.cardError' : 'thanks.cardCancelled')) + '</span></div>' : '') +
             (o.canPayByCard && !o.cardPending ? '<section class="of-sec" style="gap:14px"><div style="display:flex;flex-direction:column;gap:2px"><h3 class="of-leg">' + esc(t('thanks.cardTitle')) + '</h3>' +
                 '<span class="of-hint">' + esc(t('thanks.cardHint')) + '</span></div>' +
                 '<button type="button" class="of-btn" data-pay-card><span class="of-spin" data-spin hidden aria-hidden="true"></span>' + icon(IC.card) + '<span>' + esc(t('thanks.cardPay', { amount: o.amount })) + '</span></button></section>' : '') +
-            (transfer ? '<section class="of-sec" style="gap:14px"><div style="display:flex;flex-direction:column;gap:2px"><h3 class="of-leg">' + esc(t('thanks.payTitle')) + '</h3>' +
+            (transfer ? '<section class="of-sec" style="gap:14px"><div style="display:flex;flex-direction:column;gap:2px"><h3 class="of-leg">' + esc(t(g ? 'thanks.group.payTitle' : 'thanks.payTitle')) + '</h3>' +
             '<span class="of-hint">' + (o.dueDate ? esc(t('thanks.due', { date: o.dueDate })) + ' · ' : '') + esc(o.qr ? t('thanks.byTransferQr') : t('thanks.byTransfer')) + '</span></div>' +
             '<div class="of-pay">' +
             (o.qr ? '<div class="of-pay-qr"><div class="of-qr" role="img" aria-label="' + esc(t('thanks.qrAlt', { amount: o.amount })) + '"><img src="' + esc(o.qr) + '" alt="" width="148" height="148"></div>' +
-                '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-width:180px"><b style="font-size:16px">' + esc(t('thanks.qrTitle')) + '</b><span class="of-hint">' + esc(t('thanks.qrHint')) + '</span>' +
+                '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-width:180px"><b style="font-size:16px">' + esc(t('thanks.qrTitle')) + '</b><span class="of-hint">' + esc((g ? t('thanks.group.qrHint') + ' ' : '') + t('thanks.qrHint')) + '</span>' +
                 '<a class="of-btn2" href="' + esc(o.qr) + '" download="platba-' + esc(o.orderNo) + '.png" style="align-self:flex-start">' + icon(IC.download) + esc(t('thanks.qrDownload')) + '</a></div></div>' : '') +
             '<div class="of-list" style="gap:8px">' + rows + '</div></div></section>' : '') +
+            vouchers +
             '<section class="of-sec"><h3 class="of-leg">' + esc(t('thanks.nextTitle')) + '</h3><ol class="of-steps">' +
             (o.paid ? '<li><span class="d on">1</span><span><b>' + esc(t('thanks.step1Paid')) + '</b></span></li>'
+                : g ? '<li><span class="d on">1</span><span><b>' + esc(o.dueDate ? t('thanks.group.step1', { amount: o.amount, date: o.dueDate }) : t('thanks.group.step1NoDate', { amount: o.amount })) + '</b> ' + esc(t('thanks.group.step1Note')) + '</span></li>'
                 : '<li><span class="d on">1</span><span><b>' + esc(o.dueDate ? t('thanks.step1Due', { date: o.dueDate }) : t('thanks.step1')) + '</b> ' + esc(t('thanks.step1Note')) + '</span></li>') +
             '<li><span class="d">2</span><span>' + esc(step2) + '</span></li>' +
             '<li><span class="d">3</span><span>' + esc(o.validTo ? t('thanks.validTo', { date: o.validTo }) : t('thanks.validUnlimited')) + ' ' + esc(t('thanks.validNote')) + '</span></li>' +
@@ -751,7 +937,7 @@
             value: value,
             currency: currency,
             payment_type: payment,
-            items: [{ item_id: String(o.orderNo), item_name: o.itemName || 'Voucher', item_category: 'Voucher', price: value, quantity: 1 }]
+            items: [{ item_id: String(o.orderNo), item_name: o.itemName || 'Voucher', item_category: 'Voucher', price: o.group ? Math.round(value / o.group.count * 100) / 100 : value, quantity: o.group ? o.group.count : 1 }]
         };
         var has = function (tool) { return tools.indexOf(tool) !== -1; };
         try {
@@ -762,7 +948,7 @@
             }
             if (has('gtag') && typeof window.gtag === 'function') window.gtag('event', 'purchase', purchase);
             if (has('fbq') && typeof window.fbq === 'function') {
-                window.fbq('track', 'Purchase', { value: value, currency: currency, content_name: purchase.items[0].item_name, content_type: 'product', num_items: 1 }, { eventID: 'vouchermat-' + o.orderNo });
+                window.fbq('track', 'Purchase', { value: value, currency: currency, content_name: purchase.items[0].item_name, content_type: 'product', num_items: o.group ? o.group.count : 1 }, { eventID: 'vouchermat-' + o.orderNo });
             }
         } catch (e) { /* a broken tool on the page must not break the thank-you part */ }
         try { this.host.dispatchEvent(new CustomEvent('vouchermat:purchase', { bubbles: true, detail: purchase })); } catch (e) { /* old browsers */ }

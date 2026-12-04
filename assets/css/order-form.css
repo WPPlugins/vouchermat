@@ -153,3 +153,26 @@ label.of-item:has(input:focus-visible){outline:3px solid var(--a-ring);outline-o
 .of-lang a { color: inherit; opacity: .7; }
 .of-lang a:hover { opacity: 1; }
 .of-lang span[aria-current] { font-weight: 600; }
+/* quantity discount (design order-form/Qty-form) */
+.of-promo{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--a-soft);font-size:14px;line-height:20px}
+.of-promo .of-i{color:var(--a-text);flex:none}
+.of-qty{display:inline-flex;align-items:center;height:48px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);overflow:hidden}
+.of-qty.on{border-color:var(--a)}
+.of-qty button{width:48px;height:48px;border:0;background:transparent;color:var(--t);display:grid;place-items:center;cursor:pointer}
+.of-qty button:disabled{color:var(--t3);cursor:default}
+.of-qty input{width:44px;height:46px;border:0;border-left:1px solid var(--bd);border-right:1px solid var(--bd);border-radius:0;text-align:center;font:inherit;font-size:17px;font-weight:600;color:var(--t);background:var(--bg);-moz-appearance:textfield}
+.of-qty input::-webkit-inner-spin-button,.of-qty input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.of-nudge{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px dashed var(--bd);border-radius:12px;font-size:14px;line-height:20px}
+.of-nudge span{flex:1}
+.of-nudge .of-btn2{height:36px;padding:0 12px;font-size:14px}
+.of-saved{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--ok-s);color:var(--ok);font-size:14px;line-height:20px;font-weight:600}
+.of-saved .of-i{flex:none;stroke-width:2.6}
+.of-recip{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid var(--bd);border-radius:12px}
+.of-recip-h{font-size:13px;line-height:18px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--t3)}
+.of-row .v.ok{color:var(--ok)}
+.of-vrow{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--bd);border-radius:12px}
+.of-vrow .n{width:40px;height:40px;border-radius:10px;background:var(--a-soft);display:grid;place-items:center;font-weight:600;font-size:15px;flex:none}
+.of-vrow .tx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.of-vrow .tx b{font-size:16px;line-height:22px}
+.of-vrow .st{font-size:13px;line-height:18px;font-weight:600;padding:4px 10px;border-radius:999px;background:#F1EFEA;color:#5B5348;white-space:nowrap}
+.of-vrow .st.ok{background:var(--ok-s);color:var(--ok)}
