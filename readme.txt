@@ -4,7 +4,7 @@ Tags: gift voucher, gift card, voucher, order form, qr payment
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,11 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 
 == Changelog ==
 
+= 1.1.4 =
+* Withdrawal from the contract online: the form footer has a "Withdraw from the contract here" link to the merchant's withdrawal page in Vouchermat (required for online sales in the Czech Republic and Slovakia).
+* The buyer sees who the seller is before ordering (seller line in the form footer); the consent checkbox is shown only when the merchant has terms of sale.
+* Delivery by post: the postage set by the merchant is shown in the order summary and added to the amount to pay.
+
 = 1.1.3 =
 * Online booking: when the merchant sets a booking page in Vouchermat, the voucher check shows a "Book an appointment" button for a valid voucher. It opens a page with the voucher code to copy and then the merchant's booking system.
 
@@ -118,6 +123,9 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 * First version: block, shortcode, settings with form check, Czech and Slovak translations.
 
 == Upgrade Notice ==
+
+= 1.1.4 =
+Withdrawal link in the form footer, seller shown before ordering, postage for delivery by post.
 
 = 1.1.3 =
 "Book an appointment" button after checking a valid voucher.

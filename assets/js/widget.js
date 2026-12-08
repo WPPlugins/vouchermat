@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '1.1.2';
+    var VERSION = '1.1.4';
     var script = document.currentScript;
     var ORIGIN = script && script.src ? new URL(script.src, location.href).origin : 'https://vouchermat.com';
     var STORE = 'vouchermat-order-';
@@ -409,11 +409,14 @@
             h += '<input type="hidden" name="payment" value="' + pays[0] + '" data-label="' + esc(payL[pays[0]][0]) + '">';
         }
 
-        // terms + validity
-        var terms = f.termsUrl ? '<a class="of-a" href="' + esc(f.termsUrl) + '" target="_blank" rel="noopener">' + esc(t('form.terms')) + '</a>' : esc(t('form.terms'));
-        h += '<div class="of-sec" style="gap:12px"><div class="of-err-host" data-field="accept"><label class="of-check"><input type="checkbox" name="accept" class="of-sr" required>' +
-            '<span class="of-chk" aria-hidden="true">' + icon(IC.check, 'width:16px;height:16px;stroke-width:3') + '</span><span>' + esc(t('form.agree')) + ' ' + terms + '</span></label>' +
-            '<p class="of-hint" style="padding-left:36px;margin:-6px 0 0">' + esc(t('form.privacy', { name: c.project.name })) + (f.privacyUrl ? ' ' + esc(t('form.privacyMore')) + ' <a class="of-a" href="' + esc(f.privacyUrl) + '" target="_blank" rel="noopener">' + esc(t('form.privacyLink')) + '</a>.' : '') + '</p></div>' +
+        // seller + terms + validity: the buyer sees who sells; the consent checkbox only with a link to the terms
+        var seller = f.seller || {}, sellerName = seller.name || c.project.name;
+        h += '<div class="of-sec" style="gap:12px"><div class="of-err-host" data-field="accept">' +
+            (f.termsUrl ? '<label class="of-check"><input type="checkbox" name="accept" class="of-sr" required>' +
+                '<span class="of-chk" aria-hidden="true">' + icon(IC.check, 'width:16px;height:16px;stroke-width:3') + '</span><span>' + esc(t('form.agree')) + ' ' +
+                '<a class="of-a" href="' + esc(f.termsUrl) + '" target="_blank" rel="noopener">' + esc(t('form.terms')) + '</a>' +
+                (f.seller ? ' ' + esc(t('form.termsOf')) + ' ' + esc(sellerName) : '') + '</span></label>' : '') +
+            '<p class="of-hint" style="' + (f.termsUrl ? 'padding-left:36px;margin:-6px 0 0' : 'margin:0') + '">' + esc(t('form.privacy', { name: sellerName })) + (f.privacyUrl ? ' ' + esc(t('form.privacyMore')) + ' <a class="of-a" href="' + esc(f.privacyUrl) + '" target="_blank" rel="noopener">' + esc(t('form.privacyLink')) + '</a>.' : '') + '</p></div>' +
             '<div class="of-alert info">' + icon(IC.cal) + '<span>' + esc(c.validity) + '</span></div></div>';
 
         // summary + submit
@@ -422,6 +425,7 @@
             (Q ? '<div class="of-row" data-sum-qty hidden><span class="k">' + esc(t('form.qty.count')) + '</span><span class="v"></span></div>' +
                 '<div class="of-row" data-sum-sub hidden><span class="k">' + esc(t('form.qty.subtotal')) + '</span><span class="v"></span></div>' +
                 '<div class="of-row" data-sum-disc hidden><span class="k"></span><span class="v ok"></span></div>' : '') +
+            (f.postage && types.indexOf('address') !== -1 ? '<div class="of-row" data-sum-post hidden><span class="k">' + esc(t('form.postage')) + '</span><span class="v"></span></div>' : '') +
             (types.length ? '<div class="of-row"><span class="k">' + esc(t('form.stepDelivery')) + '</span><span class="v" data-sum-delivery>' + (types.length === 1 ? esc(deliv[types[0]][0]) : '—') + '</span></div>' : '') +
             '<div class="of-row"><span class="k">' + esc(t('form.payment')) + '</span><span class="v" data-sum-payment>' + esc(payL[pays[0]][0]) + '</span></div>' +
             '<div class="of-row tot"><span>' + esc(t('form.total')) + '</span><span class="v" data-sum-total>—</span></div></div>' +
@@ -431,6 +435,15 @@
 
         // honeypot: invisible to people, bots fill it in
         h += '<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>';
+        // who sells: in the form's footer, always (also with the brand hidden)
+        if (f.seller) {
+            h += '<p class="of-foot" style="display:block;margin-bottom:-8px" data-seller>' + esc(t('form.seller')) + ': ' + esc(sellerName) +
+                (seller.ic ? ', ' + esc(t('form.sellerIc')) + ' ' + esc(seller.ic) : '') + (seller.street ? ', ' + esc(seller.street) : '') + '</p>';
+        }
+        // withdrawal function, available all the time (§ 1830a OZ / § 20a zák. 108/2024 Z. z.)
+        if (f.withdrawUrl && t('form.withdraw') !== 'form.withdraw') {
+            h += '<p class="of-foot" style="display:block;margin-bottom:-8px"><a href="' + esc(f.withdrawUrl) + '" target="_blank" rel="noopener" data-withdraw>' + esc(t('form.withdraw')) + '</a></p>';
+        }
         h += this.footHtml() + '</form>';
 
         this.mount(h);
@@ -551,9 +564,15 @@
             var perBox = this.q('[data-per-recipient]');
             if (perBox) perBox.addEventListener('change', function () { refresh(); });
         }
+        var postage = self.cfg.fields.postage || null; // currency => price for delivery by post
         var refresh = function () {
             var item = form.querySelector('input[name="hodnota"]:checked');
             var price = item ? (setupAmount(item) || item.getAttribute('data-price')) : (setupAmount(null), '');
+            // the amount as a number (for the postage), in the service's currency
+            var rangeOf = amountOf(item);
+            var curOf = item ? (rangeOf ? rangeOf.currency : item.getAttribute('data-currency')) : 'CZK';
+            var numTotal = item ? (rangeOf ? amountValue(form) : parseInt(item.getAttribute('data-value'), 10)) : null;
+            if (numTotal !== null && (isNaN(numTotal) || (rangeOf && (numTotal < rangeOf.min || numTotal > rangeOf.max)))) numTotal = null;
             if (qtyIn) {
                 // the value of one voucher: the service's, or the amount the customer typed
                 var range = amountOf(item);
@@ -589,12 +608,21 @@
                 get.hidden = !(ok && n > 1);
                 if (!get.hidden) get.textContent = t('form.qty.youGet', { n: n + ' ' + plural(t('form.qty.piecesSep'), n), value: money(unit, cur) });
                 if (ok && n > 1) price = money(total, cur);
+                numTotal = ok ? total : null;
                 renderRecipients(n);
             }
+            // postage for delivery by post (f.postage: currency => price) is added to the total
+            var del = form.querySelector('input[name="type"]:checked') || form.querySelector('input[name="type"][type="hidden"]');
+            var post = postage && del && del.value === 'address' ? (postage[curOf] || 0) : 0;
+            var postRow = self.q('[data-sum-post]');
+            if (postRow) {
+                postRow.hidden = !(item && post > 0);
+                postRow.querySelector('.v').textContent = post > 0 ? money(post, curOf) : '';
+            }
+            if (post > 0 && numTotal) price = money(numTotal + post, curOf);
             self.q('[data-sum-item]').textContent = item ? item.getAttribute('data-name') : t('form.choose');
             self.q('[data-sum-total]').textContent = item ? price : '—';
             label.textContent = t('form.order') + (item ? ' ' + price : '');
-            var del = form.querySelector('input[name="type"]:checked');
             var sumDel = self.q('[data-sum-delivery]');
             if (sumDel && del) sumDel.textContent = del.getAttribute('data-label');
             var addr = self.q('[data-address]');
@@ -739,7 +767,7 @@
         if (form.querySelector('input[name="type"][type="radio"]') && !form.querySelector('input[name="type"]:checked')) errors.type = t('err.delivery');
         var del = form.querySelector('input[name="type"]:checked') || form.querySelector('input[name="type"][type="hidden"]');
         if (del && del.value === 'address' && !val('delivery_street')) errors.delivery_street = t('err.address');
-        if (!form.elements.accept.checked) errors.accept = t('err.terms');
+        if (form.elements.accept && !form.elements.accept.checked) errors.accept = t('err.terms');
         return errors;
     };
 
