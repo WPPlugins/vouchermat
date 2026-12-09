@@ -4,7 +4,7 @@ Tags: gift voucher, gift card, voucher, order form, qr payment
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.4
+Stable tag: 1.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ This plugin puts your Vouchermat order form straight into your WordPress pages �
 * The form takes your **brand colour, language, header image and texts** from your Vouchermat settings. Nothing else to set up in WordPress.
 * After ordering, the customer sees the **payment details and a QR payment** on the same page (and gets them by e-mail).
 * With **card payments** (Vouchermat Plus) turned on in Vouchermat, the customer can pay by card straight away (through your Stripe or Comgate account) and gets the voucher right after paying.
-* **Conversion tracking (Vouchermat Plus):** after a purchase the form reports it to the tools you already have on your website – a GA4 e-commerce `purchase` event for Google Tag Manager, `gtag()` for Google Analytics 4 / Google Ads and `fbq()` for Meta Pixel. You choose the tools in the Vouchermat settings; the plugin itself loads no tracking code and sets no cookies.
+* **Conversion tracking (Vouchermat Plus):** after a purchase the form reports it to the tools you already have on your website – a GA4 e-commerce `purchase` event for Google Tag Manager, `gtag()` for Google Analytics 4 / Google Ads and `fbq()` for Meta Pixel. You choose the tools in the Vouchermat settings; the plugin itself loads no tracking code and sets no cookies. With the **Meta Conversions API** turned on, Vouchermat also reports the purchase to Meta from its server, optionally only once the order is paid.
 * **Custom amounts and quantity discounts:** customers can type their own voucher amount within a range you set, and – while you run a sales promotion in Vouchermat – buy several vouchers of one service at once with a discount (e.g. 15 % off from 3 vouchers), each for a different recipient, in one payment.
 * Customers can also **check a voucher's validity** and remaining value inside the form. When you set your booking page (Termino, Reservio, Bookio, Calendly…) in Vouchermat, a valid voucher gets a **"Book an appointment"** button.
 * The form is isolated from your theme's styles (Shadow DOM), so it looks right in any theme and does not change your website's look.
@@ -42,7 +42,9 @@ This plugin connects to **Vouchermat** (https://vouchermat.com), the service tha
 * The "Check" button in Settings → Vouchermat asks `https://vouchermat.com/api/v1/public/form/…` from your server whether the form exists.
 * WooCommerce only, and only after you click "Connect WooCommerce" and approve the access on WooCommerce's own authorization page: WooCommerce sends the API key it creates to `https://vouchermat.com/woocommerce/callback`. Vouchermat then uses the WooCommerce REST API of your site to create, change and delete coupons with voucher codes, read your products and orders, and register order webhooks, which send new and changed orders to `https://vouchermat.com/woocommerce/webhook`. You can stop this at any time by disconnecting in the Vouchermat settings or revoking the key under WooCommerce → Settings → Advanced → REST API.
 
-Conversion tracking sends nothing to Vouchermat or anyone else: when you turn it on in Vouchermat, the form only passes the purchase (order number, amount, currency, voucher name) to the Google Tag Manager, Google Analytics or Meta Pixel code that is already on your page, and those tools then work under your own cookie consent.
+Conversion tracking in the browser sends nothing to Vouchermat or anyone else: when you turn it on in Vouchermat, the form only passes the purchase (order number, amount, currency, voucher name) to the Google Tag Manager, Google Analytics or Meta Pixel code that is already on your page, and those tools then work under your own cookie consent.
+
+Meta Conversions API (Vouchermat Plus, only when you enter your Pixel ID and access token in Vouchermat): with the order, the form also sends to `https://vouchermat.com/api/v1/public/order` the `_fbp` and `_fbc` cookies that your own Meta Pixel set on your page (the plugin sets no cookies; without your Pixel and the visitor's consent there are none). When the order is placed or paid, Vouchermat's server sends the Purchase event to Meta (`https://graph.facebook.com`) with the order number, amount, currency, these cookies and the customer's e-mail, phone and name hashed with SHA-256. Meta Business Tools terms: https://www.facebook.com/legal/terms/businesstools, Meta privacy policy: https://www.facebook.com/privacy/policy/
 
 No data is sent before a page with the form (or the plugin settings) is opened, and no order data before WooCommerce is connected. The plugin itself stores only the form address in your WordPress database.
 
@@ -92,6 +94,10 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 
 == Changelog ==
 
+= 1.1.5 =
+* Meta Conversions API (Vouchermat Plus): the form passes the Meta Pixel cookies of your page with the order, so the Purchase that Vouchermat sends from its server pairs with your ads. You can count transfer purchases only once they are paid (the browser then reports InitiateCheckout).
+* Site builders that run the code in a frame (Framer Embed): the form moves out of the frame into the page, spans the full width, takes the height of its content and sees the Pixel and Google Analytics of the page.
+
 = 1.1.4 =
 * Withdrawal from the contract online: the form footer has a "Withdraw from the contract here" link to the merchant's withdrawal page in Vouchermat (required for online sales in the Czech Republic and Slovakia).
 * The buyer sees who the seller is before ordering (seller line in the form footer); the consent checkbox is shown only when the merchant has terms of sale.
@@ -123,6 +129,9 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 * First version: block, shortcode, settings with form check, Czech and Slovak translations.
 
 == Upgrade Notice ==
+
+= 1.1.5 =
+Meta Conversions API support, forms in Framer embeds span the full width.
 
 = 1.1.4 =
 Withdrawal link in the form footer, seller shown before ordering, postage for delivery by post.

@@ -68,6 +68,28 @@
         return u.href;
     }
     function storage(fn) { try { return fn(window.sessionStorage); } catch (e) { return null; } }
+    /** A cookie of the merchant's page (the widget sets none); '' when missing or blocked */
+    function cookie(name) {
+        try {
+            var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+            return m ? decodeURIComponent(m[1]) : '';
+        } catch (e) { return ''; }
+    }
+    /**
+     * Meta Conversions API (Plus): the click and browser ids the merchant's own Pixel stored (_fbc, _fbp), so the
+     * server Purchase pairs with the ad. Only what the Pixel set under the page's cookie consent; with an ad
+     * click but no _fbc yet, the fbclid of the URL in Meta's format.
+     */
+    function metaIds() {
+        var fbc = cookie('_fbc');
+        if (!fbc) {
+            try {
+                var id = new URL(location.href).searchParams.get('fbclid');
+                if (id && cookie('_fbp')) fbc = 'fb.1.' + Date.now() + '.' + id;
+            } catch (e) { /* old browsers */ }
+        }
+        return { fbp: cookie('_fbp'), fbc: fbc };
+    }
 
     // Fonts must be declared in the page itself (@font-face inside a shadow root is ignored by browsers).
     // They sit next to the stylesheet (../fonts/geist/), on vouchermat.com as well as in the WordPress plugin.
@@ -825,6 +847,11 @@
         if (del) body.type = del.value;
         body.payment = this.payment().value;
         body.returnUrl = pageUrl();
+        if (this.cfg.meta && this.cfg.meta.capi) {
+            var ids = metaIds();
+            if (ids.fbp) body.fbp = ids.fbp;
+            if (ids.fbc) body.fbc = ids.fbc;
+        }
 
         this.sending = true;
         this.busy(true);
@@ -981,7 +1008,14 @@
             }
             if (has('gtag') && typeof window.gtag === 'function') window.gtag('event', 'purchase', purchase);
             if (has('fbq') && typeof window.fbq === 'function') {
-                window.fbq('track', 'Purchase', { value: value, currency: currency, content_name: purchase.items[0].item_name, content_type: 'product', num_items: o.group ? o.group.count : 1 }, { eventID: 'vouchermat-' + o.orderNo });
+                var fbData = { value: value, currency: currency, content_name: purchase.items[0].item_name, content_type: 'product', num_items: o.group ? o.group.count : 1 };
+                // Conversions API "až po zaplacení": an unpaid order only started the checkout, the server reports
+                // the Purchase once it is paid (same eventID as here → Meta counts it once)
+                if (!o.paid && this.cfg.meta && this.cfg.meta.purchaseOn === 'paid') {
+                    window.fbq('track', 'InitiateCheckout', fbData, { eventID: 'vouchermat-ic-' + o.orderNo });
+                } else {
+                    window.fbq('track', 'Purchase', fbData, { eventID: 'vouchermat-' + o.orderNo });
+                }
             }
         } catch (e) { /* a broken tool on the page must not break the thank-you part */ }
         try { this.host.dispatchEvent(new CustomEvent('vouchermat:purchase', { bubbles: true, detail: purchase })); } catch (e) { /* old browsers */ }
@@ -1011,7 +1045,63 @@
             el.__vouchermat.start();
         });
     }
+
+    /**
+     * Site builders that run pasted HTML in an <iframe srcdoc> (Framer's Embed component): the frame has a fixed size
+     * (inner scrollbar, a narrow column) and no access to the page's Pixel/GA. A srcdoc frame without sandbox shares the
+     * page's origin, so the widget moves its elements out into the page, in place of the frame, and runs there.
+     * Returns true when it did (nothing more to do inside the frame).
+     */
+    function leaveSrcdocFrame() {
+        var frame, page;
+        try {
+            if (location.href !== 'about:srcdoc' || !(frame = window.frameElement)) return false;
+            page = frame.ownerDocument;
+            if (!page || !page.defaultView || !frame.parentNode) return false;
+        } catch (e) { return false; } // sandboxed or cross-origin: stay in the frame
+        var hosts = document.querySelectorAll('[data-vouchermat]');
+        if (!hosts.length) return false;
+        var box = frame.parentNode, alone = box.children.length === 1;
+        Array.prototype.forEach.call(hosts, function (src) {
+            var el = page.createElement('div');
+            Array.prototype.forEach.call(src.attributes, function (a) { el.setAttribute(a.name, a.value); });
+            box.insertBefore(el, frame);
+        });
+        frame.style.display = 'none';
+        if (alone && box.style) { box.style.height = 'auto'; box.style.minHeight = '0'; } // the builder's fixed-height wrapper
+        var win = page.defaultView;
+        if (win.Vouchermat && typeof win.Vouchermat.init === 'function') win.Vouchermat.init();
+        else {
+            var s = page.createElement('script');
+            s.src = script && script.src ? script.src : ORIGIN + '/widget.js';
+            s.async = true;
+            (page.head || page.documentElement).appendChild(s);
+        }
+        return true;
+    }
+
+    /** Pages that add the element later (SPA navigation, builders that render after load): start those too. */
+    function watch() {
+        if (typeof MutationObserver !== 'function' || !document.body) return;
+        var queued = false;
+        new MutationObserver(function (records) {
+            if (queued) return;
+            for (var i = 0; i < records.length; i++) {
+                if (records[i].addedNodes.length) {
+                    queued = true;
+                    setTimeout(function () { queued = false; boot(); }, 50);
+                    return;
+                }
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+
+    function start() {
+        if (leaveSrcdocFrame()) return;
+        boot();
+        watch();
+    }
     window.Vouchermat = { version: VERSION, init: boot };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-    else boot();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
 })();
