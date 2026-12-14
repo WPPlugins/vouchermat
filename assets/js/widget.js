@@ -19,6 +19,12 @@
 
     // ------------------------------------------------------------------ helpers
 
+    // dedication length set by the business (LAYA L18); an older API sends none = the original 100
+    function dedMax(fields) {
+        var n = fields && parseInt(fields.dedicationMax, 10);
+        return n > 0 ? n : 100;
+    }
+
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -118,10 +124,11 @@
         this.cfg = null;
         this.T = {};
         var self = this;
-        // "Ověřit platnost poukazu" opens the check inside the widget (the link stays as a fallback for new tab)
+        // "Ověřit platnost poukazu" and "Odstoupit od smlouvy zde" open inside the widget (the links stay as a fallback for new tab)
         this.root.addEventListener('click', function (e) {
-            var a = e.target.closest && e.target.closest('[data-verify]');
-            if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); self.renderCheck(); }
+            if (!e.target.closest || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if (e.target.closest('[data-verify]')) { e.preventDefault(); self.renderCheck(); }
+            else if (e.target.closest('[data-withdraw]') && self.t('withdraw.title') !== 'withdraw.title') { e.preventDefault(); self.renderWithdraw(); }
         });
     }
 
@@ -230,7 +237,7 @@
             ('<nav aria-label="breadcrumb"><a class="of-a" href="#" data-back style="display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-12px 0 -12px -4px;font-size:15px;text-decoration:none">' +
                 icon(IC.back, 'width:18px;height:18px') + esc(t('check.back')) + '</a></nav>') +
             '<header class="of-head"><span style="font-size:14px;line-height:20px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)">' + esc(this.cfg.project.name) + '</span>' +
-            '<h2 class="of-h1" tabindex="-1" data-top>' + esc(t('check.title')) + '</h2><p class="of-lead">' + esc(t('check.lead')) + '</p></header>' +
+            '<h2 class="of-h1" tabindex="-1" data-top style="outline:none">' + esc(t('check.title')) + '</h2><p class="of-lead">' + esc(t('check.lead')) + '</p></header>' +
             '<form class="of-f" role="search" style="gap:10px" novalidate><div class="of-f of-err-host" data-field="code" style="gap:10px">' +
             '<label class="of-lab" for="vm-code">' + esc(t('check.code')) + '</label>' +
             '<input class="of-in" id="vm-code" name="code" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="40" aria-describedby="vm-code-h" required style="font-family:\'Geist Mono\',ui-monospace,monospace;font-size:20px;letter-spacing:.08em;text-transform:uppercase">' +
@@ -256,6 +263,80 @@
                 self.setError('code', r.status === 422 && r.data.fields ? r.data.fields.code : (r.data.error || t('err.network')));
             }).catch(function () { btn.disabled = false; self.setError('code', t('err.network')); });
         });
+    };
+
+    // ------------------------------------------------------------------ withdrawal (Project/withdraw.latte)
+
+    Widget.prototype.renderWithdraw = function () {
+        var self = this, t = this.t.bind(this);
+        var field = function (name, label, attrs, hint) {
+            return '<div class="of-f of-err-host" data-field="' + name + '" style="gap:10px">' +
+                '<label class="of-lab" for="vm-wd-' + name + '">' + esc(label) + '</label>' +
+                '<input class="of-in" id="vm-wd-' + name + '" name="' + name + '" ' + attrs + (hint ? ' aria-describedby="vm-wd-' + name + '-h"' : '') + ' required>' +
+                (hint ? '<span class="of-hint" id="vm-wd-' + name + '-h" data-hint>' + esc(hint) + '</span>' : '') + '</div>';
+        };
+        this.mount('<main class="of-card" style="gap:24px">' +
+            ('<nav aria-label="breadcrumb"><a class="of-a" href="#" data-back style="display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-12px 0 -12px -4px;font-size:15px;text-decoration:none">' +
+                icon(IC.back, 'width:18px;height:18px') + esc(t('withdraw.back')) + '</a></nav>') +
+            '<header class="of-head"><span style="font-size:14px;line-height:20px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)">' + esc(this.cfg.project.name) + '</span>' +
+            '<h2 class="of-h1" tabindex="-1" data-top style="outline:none">' + esc(t('withdraw.title')) + '</h2><p class="of-lead" data-lead>' + esc(t('withdraw.lead')) + '</p></header>' +
+            '<div data-done role="status" aria-live="polite" hidden></div>' +
+            '<form class="of-f" style="gap:10px" novalidate>' +
+            '<div class="of-res err" role="alert" data-form-err hidden><p style="font-size:15px;line-height:22px;color:var(--t)"></p></div>' +
+            '<p class="of-hint" style="margin:0 0 6px">' + esc(t('withdraw.statement')) + '</p>' +
+            field('name', t('withdraw.name'), 'autocomplete="name" maxlength="200"') +
+            field('reference', t('withdraw.reference'), 'autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="100"', t('withdraw.referenceHint')) +
+            field('email', t('withdraw.email'), 'type="email" autocomplete="email" inputmode="email" maxlength="200"') +
+            '<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>' +
+            '<button type="submit" class="of-btn" style="margin-top:8px">' + esc(t('withdraw.submit')) + '</button></form>' +
+            this.footHtml() + '</main>');
+        var form = this.q('form'), btn = form.querySelector('button'), formErr = this.q('[data-form-err]');
+        var back = this.q('[data-back]');
+        if (back) back.addEventListener('click', function (e) { e.preventDefault(); self.start(); });
+        ['name', 'reference', 'email'].forEach(function (n) {
+            form.elements[n].addEventListener('input', function () { self.clearError(self.q('[data-field="' + n + '"]')); });
+        });
+        this.q('[data-top]').focus({ preventScroll: true });
+        this.host.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        form.elements.name.focus({ preventScroll: true });
+        var showFormError = function (msg) { formErr.querySelector('p').textContent = msg; formErr.hidden = false; };
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            formErr.hidden = true;
+            var v = { name: form.elements.name.value.trim(), reference: form.elements.reference.value.trim(), email: form.elements.email.value.trim() };
+            ['name', 'reference', 'email'].forEach(function (n) { self.clearError(self.q('[data-field="' + n + '"]')); });
+            var errors = {};
+            if (!v.name) errors.name = t('withdraw.nameRequired');
+            if (!v.reference) errors.reference = t('withdraw.referenceRequired');
+            if (!v.email) errors.email = t('withdraw.emailRequired');
+            else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) errors.email = t('withdraw.emailInvalid');
+            var first = Object.keys(errors)[0];
+            if (first) { Object.keys(errors).forEach(function (n) { self.setError(n, errors[n]); }); form.elements[first].focus(); return; }
+            btn.disabled = true;
+            self.request('POST', 'withdraw/' + encodeURIComponent(self.slug), {
+                name: v.name, reference: v.reference, email: v.email, lang: self.cfg.lang || '', website: form.elements.website.value
+            }).then(function (r) {
+                btn.disabled = false;
+                if (r.status === 200) { self.withdrawDone(r.data); return; }
+                if (r.status === 422 && r.data.fields) { Object.keys(r.data.fields).forEach(function (n) { self.setError(n, r.data.fields[n]); }); return; }
+                showFormError(r.data.error && r.data.error !== 'spam' ? r.data.error : t('err.network'));
+            }).catch(function () { btn.disabled = false; showFormError(t('err.network')); });
+        });
+    };
+
+    /** the confirmation of the statement just sent, in place of the form (Project/withdraw.latte ?done=1) */
+    Widget.prototype.withdrawDone = function (d) {
+        var t = this.t.bind(this), top = this.q('[data-top]'), out = this.q('[data-done]');
+        top.textContent = t('withdraw.doneTitle');
+        this.q('[data-lead]').hidden = true;
+        this.q('form').remove();
+        out.innerHTML = '<section class="of-res ok"><p style="font-size:15px;line-height:22px;color:var(--t)">' + esc(d.text) + '</p>' +
+            '<div style="display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08)">' +
+            '<div class="of-row"><span class="k">' + esc(t('withdraw.name')) + '</span><span class="v">' + esc(d.name) + '</span></div>' +
+            '<div class="of-row"><span class="k">' + esc(t('withdraw.reference')) + '</span><span class="v of-mono">' + esc(d.reference) + '</span></div></div></section>';
+        out.hidden = false;
+        top.focus({ preventScroll: true });
+        this.host.scrollIntoView({ block: 'start', behavior: 'smooth' });
     };
 
     Widget.prototype.checkResultHtml = function (res) {
@@ -380,6 +461,17 @@
             field('prijmeni', esc(t('form.lastName')), 'autocomplete="family-name" placeholder="' + esc(t('form.ph.lastName')) + '" required') + '</div>' +
             field('email', esc(t('form.email')), 'type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="' + esc(t('form.ph.email')) + '" required', '<span class="of-hint" data-hint>' + esc(t((c.payments || []).join() === 'card' ? 'form.emailHintCard' : 'form.emailHint')) + '</span>') +
             (f.phone ? field('phone', esc(t('form.phone')) + opt, 'type="tel" autocomplete="tel" inputmode="tel" placeholder="' + esc(t('form.ph.phone')) + '"') : '') +
+            // buying for a company: the details go on the payment document (the merchant issues documents)
+            (f.company ? '<label class="of-check"><input type="checkbox" name="company" value="1" class="of-sr" data-company>' +
+                '<span class="of-chk" aria-hidden="true">' + icon(IC.check, 'width:16px;height:16px;stroke-width:3') + '</span><span>' + esc(t('form.company')) + '</span></label>' +
+                '<div data-company-box style="display:flex;flex-direction:column;gap:12px" hidden>' +
+                '<div class="of-f of-err-host" data-field="company_ic"><label class="of-lab" for="vm-company_ic">' + esc(t('form.companyIc')) + '</label>' +
+                '<div style="display:flex;gap:8px"><input id="vm-company_ic" name="company_ic" class="of-in" inputmode="numeric" autocomplete="off" maxlength="30" style="flex:1">' +
+                '<button type="button" class="of-btn2" data-company-load style="flex:none">' + esc(t('form.companyLoad')) + '</button></div></div>' +
+                field('company_name', esc(t('form.companyName')), 'autocomplete="organization" maxlength="150"') +
+                '<div class="of-2">' + field('company_dic', esc(t('form.companyDic')) + ' <span class="opt">' + esc(t('form.companyDicHint')) + '</span>', 'autocomplete="off" maxlength="20" autocapitalize="characters"') +
+                field('company_street', esc(t('form.companyStreet')), 'autocomplete="off" maxlength="255" placeholder="' + esc(t('form.companyStreetPh')) + '"') + '</div>' +
+                '<span class="of-hint">' + esc(t('form.companyHint')) + '</span></div>' : '') +
             '</fieldset>';
 
         // 3 · recipient
@@ -390,8 +482,8 @@
                 '<div data-recipients style="display:flex;flex-direction:column;gap:12px" hidden></div>' +
                 '<p class="of-hint" data-recipients-note hidden>' + esc(t('form.qty.oneDelivery')) + '</p>';
             if (f.recipient) h += field('jmeno_odarovaneho', esc(t('form.recipient')) + opt, 'autocomplete="off" placeholder="' + esc(t('form.ph.recipient')) + '"').replace('<div ', '<div data-one-recipient ');
-            if (f.dedication) h += '<div class="of-f" data-one-recipient><label class="of-lab" for="vm-content">' + esc(t('form.dedication')) + opt + '</label>' +
-                '<textarea id="vm-content" name="content" class="of-in" rows="2" maxlength="100" placeholder="' + esc(t('form.ph.dedication')) + '"></textarea><div style="display:flex;gap:12px;justify-content:space-between">' + (f.dedicationOnVoucher ? '<span class="of-hint">' + esc(t('form.dedicationHint')) + '</span>' : '') + '<span class="of-hint" data-count aria-live="polite" style="margin-left:auto">0 / 100</span></div></div>';
+            if (f.dedication) h += '<div class="of-f" data-one-recipient data-field="content"><label class="of-lab" for="vm-content">' + esc(t('form.dedication')) + opt + '</label>' +
+                '<textarea id="vm-content" name="content" class="of-in" rows="2" maxlength="' + dedMax(f) + '" placeholder="' + esc(t('form.ph.dedication')) + '"></textarea><div style="display:flex;gap:12px;justify-content:space-between">' + (f.dedicationOnVoucher ? '<span class="of-hint">' + esc(t('form.dedicationHint')) + '</span>' : '') + '<span class="of-hint" data-count aria-live="polite" style="margin-left:auto">0 / ' + dedMax(f) + '</span></div></div>';
             h += '</fieldset>';
         }
 
@@ -568,7 +660,7 @@
                 card.className = 'of-recip'; card.setAttribute('data-recip', '');
                 var h = '<span class="of-recip-h"></span>';
                 if (self.cfg.fields.recipient) h += '<div class="of-f"><label class="of-lab" for="vm-rn' + i + '">' + esc(t('form.recipient')) + ' <span class="opt">' + esc(t('form.optional')) + '</span></label><input id="vm-rn' + i + '" class="of-in" data-rname maxlength="100" autocomplete="off"></div>';
-                if (self.cfg.fields.dedication) h += '<div class="of-f"><label class="of-lab" for="vm-rd' + i + '">' + esc(t('form.dedication')) + ' <span class="opt">' + esc(t('form.optional')) + '</span></label><textarea id="vm-rd' + i + '" class="of-in" data-rded rows="2" maxlength="100"></textarea></div>';
+                if (self.cfg.fields.dedication) h += '<div class="of-f"><label class="of-lab" for="vm-rd' + i + '">' + esc(t('form.dedication')) + ' <span class="opt">' + esc(t('form.optional')) + '</span></label><textarea id="vm-rd' + i + '" class="of-in" data-rded rows="2" maxlength="' + dedMax(self.cfg.fields) + '"></textarea></div>';
                 card.innerHTML = h;
                 wrap.appendChild(card);
             }
@@ -662,11 +754,29 @@
 
         // dedication counter
         var ded = form.querySelector('textarea[name="content"]'), cnt = this.q('[data-count]');
-        if (ded && cnt) ded.addEventListener('input', function () { cnt.textContent = ded.value.length + ' / 100'; });
+        if (ded && cnt) ded.addEventListener('input', function () { cnt.textContent = ded.value.length + ' / ' + (ded.maxLength > 0 ? ded.maxLength : 100); });
 
         // address suggestions
         var addrIn = form.querySelector('input[name="delivery_street"]');
         if (addrIn) this.bindAddress(addrIn);
+
+        // buying for a company: show the fields, look the company up by its IČO (ARES / RPO)
+        var co = this.q('[data-company]'), coBox = this.q('[data-company-box]'), coLoad = this.q('[data-company-load]');
+        if (co && coBox) co.addEventListener('change', function () { coBox.hidden = !co.checked; });
+        if (coLoad) coLoad.addEventListener('click', function () {
+            var ic = form.elements.company_ic.value.replace(/\s+/g, '');
+            if (!/^\d{6,8}$/.test(ic)) { self.setError('company_ic', t('err.companyIc')); return; }
+            coLoad.disabled = true;
+            self.request('GET', 'company?lang=' + encodeURIComponent(self.cfg.lang) + '&ic=' + encodeURIComponent(ic)).then(function (r) {
+                coLoad.disabled = false;
+                if (r.status !== 200 || !r.data.name) { self.setError('company_ic', t('err.companyLookup')); return; }
+                form.elements.company_ic.value = r.data.ic || ic;
+                form.elements.company_name.value = r.data.name;
+                form.elements.company_dic.value = r.data.dic || '';
+                form.elements.company_street.value = r.data.street || '';
+                ['company_ic', 'company_name', 'company_dic', 'company_street'].forEach(function (n) { self.clearError(self.q('[data-field="' + n + '"]')); });
+            }).catch(function () { coLoad.disabled = false; self.setError('company_ic', t('err.companyLookup')); });
+        });
 
         // error summary links
         form.addEventListener('click', function (e) {
@@ -748,7 +858,8 @@
     var ERR = { // field → [message key, short label key] (same rules as the server)
         hodnota: ['voucher', 'voucherShort'], amount: ['amount', 'amountShort'], jmeno: ['firstName', 'firstNameShort'], prijmeni: ['lastName', 'lastNameShort'],
         email: ['email', 'emailShort'], phone: ['phone', 'phoneShort'], type: ['delivery', 'deliveryShort'],
-        delivery_street: ['address', 'addressShort'], accept: ['terms', 'termsShort']
+        delivery_street: ['address', 'addressShort'], accept: ['terms', 'termsShort'],
+        company_name: ['companyName', 'companyName'], company_ic: ['companyIc', 'companyIc'], company_dic: ['companyDic', 'companyDic'], company_street: ['companyStreet', 'companyStreet']
     };
 
     Widget.prototype.setError = function (name, msg) {
@@ -789,6 +900,12 @@
         if (form.querySelector('input[name="type"][type="radio"]') && !form.querySelector('input[name="type"]:checked')) errors.type = t('err.delivery');
         var del = form.querySelector('input[name="type"]:checked') || form.querySelector('input[name="type"][type="hidden"]');
         if (del && del.value === 'address' && !val('delivery_street')) errors.delivery_street = t('err.address');
+        var co = this.q('[data-company]');
+        if (co && co.checked) {
+            if (!val('company_name')) errors.company_name = t('err.companyName');
+            if (!val('company_ic')) errors.company_ic = t('err.companyIc');
+            if (!val('company_street')) errors.company_street = t('err.companyStreet');
+        }
         if (form.elements.accept && !form.elements.accept.checked) errors.accept = t('err.terms');
         return errors;
     };
@@ -831,6 +948,11 @@
         ['jmeno', 'prijmeni', 'email', 'phone', 'jmeno_odarovaneho', 'content', 'delivery_street'].forEach(function (n) {
             if (form.elements[n]) body[n] = form.elements[n].value;
         });
+        var company = this.q('[data-company]');
+        if (company && company.checked) {
+            body.company = '1';
+            ['company_name', 'company_ic', 'company_dic', 'company_street'].forEach(function (n) { body[n] = form.elements[n].value; });
+        }
         // množstevní sleva: pieces + one recipient per voucher ("Každý poukaz je pro někoho jiného")
         if (form.elements.quantity) {
             body.quantity = Math.max(1, parseInt(form.elements.quantity.value, 10) || 1);

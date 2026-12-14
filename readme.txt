@@ -4,7 +4,7 @@ Tags: gift voucher, gift card, voucher, order form, qr payment
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.5
+Stable tag: 1.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,8 @@ This plugin connects to **Vouchermat** (https://vouchermat.com), the service tha
 * When a customer chooses to pay by card (only if you have turned on card payments in Vouchermat), the browser is sent to **Stripe Checkout** (`https://checkout.stripe.com`), where the customer enters the card details and pays; Stripe then sends them back to your page. Card details go only to Stripe, never to your website or to Vouchermat. Stripe terms of service: https://stripe.com/legal/ssa, privacy policy: https://stripe.com/privacy
 * If you connected **Comgate** instead of Stripe, the browser is sent to the Comgate payment page (on `comgate.cz`, e.g. `https://pay1.comgate.cz`), where the customer pays by card, Apple Pay, Google Pay or bank transfer; Comgate then sends them back to your page. Payment details go only to Comgate, never to your website or to Vouchermat. Comgate terms of service and personal data information: https://www.comgate.eu/cs/smluvni-dokumenty
 * When a customer checks a voucher, the code is sent to `https://vouchermat.com/api/v1/public/check/…`.
+* When the merchant lets customers buy on a company and the customer types a company ID (IČO), the ID is sent to `https://vouchermat.com/api/v1/public/company` and Vouchermat looks the company's name and address up in the public business register (ARES in the Czech Republic, the Slovak register of legal entities RPO in Slovakia).
+* When a customer withdraws from the contract in the form, their name, e-mail and the order number or voucher code are sent to `https://vouchermat.com/api/v1/public/withdraw/…`; Vouchermat confirms the withdrawal to the customer and the merchant by e-mail.
 * The "Check" button in Settings → Vouchermat asks `https://vouchermat.com/api/v1/public/form/…` from your server whether the form exists.
 * WooCommerce only, and only after you click "Connect WooCommerce" and approve the access on WooCommerce's own authorization page: WooCommerce sends the API key it creates to `https://vouchermat.com/woocommerce/callback`. Vouchermat then uses the WooCommerce REST API of your site to create, change and delete coupons with voucher codes, read your products and orders, and register order webhooks, which send new and changed orders to `https://vouchermat.com/woocommerce/webhook`. You can stop this at any time by disconnecting in the Vouchermat settings or revoking the key under WooCommerce → Settings → Advanced → REST API.
 
@@ -94,6 +96,11 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 
 == Changelog ==
 
+= 1.1.6 =
+* Withdrawal from the contract opens right inside the form, like the voucher check: the customer fills in their name, e-mail and order number or voucher code and gets a confirmation by e-mail.
+* Purchase on a company: when the merchant issues documents to buyers in Vouchermat, the customer can buy on a company – the company ID (IČO) fills in the name and address from the business register.
+* The merchant sets how long the dedication may be (10–300 characters); the character counter and the field follow the limit.
+
 = 1.1.5 =
 * Meta Conversions API (Vouchermat Plus): the form passes the Meta Pixel cookies of your page with the order, so the Purchase that Vouchermat sends from its server pairs with your ads. You can count transfer purchases only once they are paid (the browser then reports InitiateCheckout).
 * Site builders that run the code in a frame (Framer Embed): the form moves out of the frame into the page, spans the full width, takes the height of its content and sees the Pixel and Google Analytics of the page.
@@ -129,6 +136,9 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 * First version: block, shortcode, settings with form check, Czech and Slovak translations.
 
 == Upgrade Notice ==
+
+= 1.1.6 =
+Withdrawal inside the form, purchase on a company, dedication length set by the merchant.
 
 = 1.1.5 =
 Meta Conversions API support, forms in Framer embeds span the full width.
