@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '1.1.4';
+    var VERSION = '1.1.5';
     var script = document.currentScript;
     var ORIGIN = script && script.src ? new URL(script.src, location.href).origin : 'https://vouchermat.com';
     var STORE = 'vouchermat-order-';
@@ -61,6 +61,8 @@
         address: 'M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4M17 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4',
         email: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM22 7l-10 6L2 7',
         card: 'M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM1 10h22M5 15h4',
+        onsite: 'M3 9l1.5-5h15L21 9M3 9h18v11H3zM9 20v-6h6v6',
+        invoice: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
         transfer: 'M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3',
         clock: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M12 6v6l4 2'
     };
@@ -153,7 +155,8 @@
         var style = Object.keys(vars).map(function (k) { return k + ':' + vars[k]; }).join(';');
         this.root.innerHTML =
             '<link rel="stylesheet" href="' + esc(this.css) + '">' +
-            '<style>:host{display:block}.of{padding:2px}.of-card{max-width:560px}</style>' +
+            // the host counts as :focus while a field inside is focused: block themes (:where(.wp-site-blocks :focus)) would outline the whole form
+            '<style>:host{display:block;outline:none!important}.of{padding:2px}.of-card{max-width:560px}</style>' +
             '<div class="of" style="' + esc(style) + '">' + html + '</div>';
         this.$ = this.root.querySelector('.of');
     };
@@ -505,20 +508,33 @@
                 '<label class="of-lab" for="vm-delivery_street">' + esc(t('form.address')) + '</label><input id="vm-delivery_street" name="delivery_street" class="of-in" autocomplete="street-address" placeholder="' + esc(t('form.addressPlaceholder')) + '"></div>';
         }
 
-        // 5 · payment: card online (Stripe) or transfer; a single method is not shown
-        var pays = c.payments || ['transfer'];
+        // 5 · payment: card online (Stripe) or transfer; a single method is not shown. "Na pobočce" (pick-up in person only)
+        // and "Na fakturu" (buying for a company only) come from fields.onsite / fields.invoice and show when they apply
+        var pays = (c.payments || ['transfer']).slice();
+        if (f.onsite && types.indexOf('personal') !== -1) pays.push('onsite');
+        if (f.invoice && f.company) pays.push('invoice');
         var payL = {
             card: [t('form.pay.card'), t('form.pay.cardDesc')],
-            transfer: [t('form.pay.transfer'), t('form.pay.transferDesc')]
+            transfer: [t('form.pay.transfer'), t('form.pay.transferDesc')],
+            onsite: [t('form.pay.onsite'), (f.onsite && f.onsite.text) || t('form.pay.onsiteDesc')],
+            invoice: [t('form.pay.invoice'), t('form.pay.invoiceDesc', { days: f.invoice ? f.invoice.days : 21 })]
         };
         if (pays.length > 1) {
+            var needs = { onsite: 'personal', invoice: 'company' };
             h += '<fieldset class="of-sec" data-field="payment">' + leg(t('form.payment')) + '<div class="of-list" role="radiogroup" aria-label="' + esc(t('form.payment')) + '">';
             pays.forEach(function (k, i) {
-                h += '<label class="of-item"><input type="radio" name="payment" value="' + k + '" class="of-sr" data-label="' + esc(payL[k][0]) + '"' + (i === 0 ? ' checked' : '') + '><span class="of-radio" aria-hidden="true"></span>' +
+                var hide = (k === 'onsite' && !(types.length === 1 && types[0] === 'personal')) || k === 'invoice';
+                h += '<label class="of-item"' + (needs[k] ? ' data-needs="' + needs[k] + '"' : '') + (hide ? ' hidden' : '') + '><input type="radio" name="payment" value="' + k + '" class="of-sr" data-label="' + esc(payL[k][0]) + '"' + (i === 0 ? ' checked' : '') + '><span class="of-radio" aria-hidden="true"></span>' +
                     '<span class="tx"><span class="nm">' + esc(payL[k][0]) + '</span><span class="ds">' + esc(payL[k][1]) + '</span></span>' +
                     icon(IC[k], 'color:var(--t3);margin-top:2px') + '</label>';
             });
-            h += '</div></fieldset>';
+            h += '</div>';
+            if (pays.indexOf('invoice') !== -1) {
+                h += '<div class="of-f" data-invoice-note hidden><label class="of-lab" for="vm-invoice_note">' + esc(t('form.invoiceNote')) + ' <span class="opt">' + esc(t('form.optional')) + '</span></label>' +
+                    '<textarea id="vm-invoice_note" name="invoice_note" class="of-in" rows="2" maxlength="500" placeholder="' + esc(t('form.ph.invoiceNote')) + '"></textarea>' +
+                    '<span class="of-hint">' + esc(t('form.invoiceNoteHint')) + '</span></div>';
+            }
+            h += '</fieldset>';
         } else {
             h += '<input type="hidden" name="payment" value="' + pays[0] + '" data-label="' + esc(payL[pays[0]][0]) + '">';
         }
@@ -741,12 +757,24 @@
             if (sumDel && del) sumDel.textContent = del.getAttribute('data-label');
             var addr = self.q('[data-address]');
             if (addr && form.querySelector('input[name="type"][type="radio"]')) addr.hidden = !(del && del.value === 'address');
+            // "Na pobočce" only with pick-up in person, "Na fakturu" only when buying for a company
+            var coOn = self.q('[data-company]');
+            self.qa('[data-needs]').forEach(function (l) {
+                l.hidden = l.getAttribute('data-needs') === 'personal' ? !(del && del.value === 'personal') : !(coOn && coOn.checked);
+            });
+            var sel = form.querySelector('input[name="payment"]:checked');
+            if (sel && sel.closest('[data-needs]') && sel.closest('[data-needs]').hidden) {
+                var vis = self.qa('input[name="payment"]').filter(function (r) { return !r.closest('label').hidden; })[0];
+                if (vis) vis.checked = true;
+            }
             var pay = self.payment();
+            var invNote = self.q('[data-invoice-note]');
+            if (invNote) invNote.hidden = pay.value !== 'invoice';
             self.q('[data-sum-payment]').textContent = pay.getAttribute('data-label');
-            self.q('[data-pay-hint]').textContent = t(pay.value === 'card' ? 'form.afterPayCard' : 'form.afterPay');
+            self.q('[data-pay-hint]').textContent = t({ card: 'form.afterPayCard', onsite: 'form.afterPayOnsite', invoice: 'form.afterPayInvoice' }[pay.value] || 'form.afterPay');
         };
         form.addEventListener('change', function (e) {
-            if (e.target.name === 'hodnota' || e.target.name === 'type' || e.target.name === 'payment') refresh();
+            if (e.target.name === 'hodnota' || e.target.name === 'type' || e.target.name === 'payment' || e.target.name === 'company') refresh();
             var host = e.target.closest('.of-err-host'); if (host) self.clearError(host);
         });
         form.addEventListener('input', function (e) { var host = e.target.closest('.of-err-host'); if (host) self.clearError(host); });
@@ -968,6 +996,7 @@
         var del = form.querySelector('input[name="type"]:checked') || form.querySelector('input[name="type"][type="hidden"]');
         if (del) body.type = del.value;
         body.payment = this.payment().value;
+        if (body.payment === 'invoice' && form.elements.invoice_note) body.invoice_note = form.elements.invoice_note.value;
         body.returnUrl = pageUrl();
         if (this.cfg.meta && this.cfg.meta.capi) {
             var ids = metaIds();
@@ -1011,6 +1040,7 @@
     Widget.prototype.renderThanks = function (o, card) {
         var self = this, t = this.t.bind(this), c = this.cfg;
         var transfer = o.canPayByTransfer !== false && !o.paid;
+        var onsite = o.paymentMethod === 'onsite', invoice = o.paymentMethod === 'invoice'; // LAYA L17
         var copyRow = function (label, value, display, accent, mono) {
             return '<div class="of-copy"' + (accent ? ' style="border-color:var(--a);background:var(--a-soft)"' : '') + '>' +
                 '<span class="tx"><span class="k">' + esc(label) + '</span><span class="v' + (mono === false ? '' : ' of-mono') + '">' + esc(display || value) + '</span></span>' +
@@ -1026,6 +1056,7 @@
         rows += copyRow(t('thanks.message'), o.message);
 
         var step2 = o.delivery === 'address' ? (o.deliveryStreet ? t('thanks.stepAddressTo', { address: o.deliveryStreet }) : t('thanks.stepAddress'))
+            : onsite ? t('thanks.onsiteStep2')
             : o.delivery === 'personal' ? (o.pickupAddress ? t('thanks.stepPersonalAt', { address: o.pickupAddress }) : t('thanks.stepPersonal'))
             : g ? t(o.paid ? 'thanks.group.stepEmailPaid' : 'thanks.group.stepEmail', { email: o.email }) : t('thanks.stepEmail');
         var pieces = g ? g.count + ' ' + plural(t('form.qty.pieces'), g.count) : '';
@@ -1042,6 +1073,7 @@
             '<span style="width:56px;height:56px;border-radius:999px;background:var(--ok-s);color:var(--ok);display:grid;place-items:center" aria-hidden="true">' + icon(IC.check, 'width:30px;height:30px;stroke-width:2.6') + '</span>' +
             '<h2 class="of-h1">' + esc(t(o.paid ? 'thanks.paidTitle' : 'thanks.title')) + '</h2>' +
             '<p class="of-lead">' + esc(o.paid ? (o.delivery === 'address' ? t('thanks.paidLeadAddress') : t('thanks.paidLead', { email: o.email }))
+                : onsite ? t('thanks.onsiteLead', { email: o.email }) : invoice ? t('thanks.invoiceLead', { email: o.email })
                 : o.firstName ? t('thanks.thanksName', { name: o.firstName, email: o.email }) : t('thanks.thanks', { email: o.email })) + '</p>' +
             (g ? '<p class="of-lead" style="margin-top:-8px">' + bold(g.pct ? t('thanks.group.lead', { count: pieces, pct: g.pct }) : t('thanks.group.leadNoDiscount', { count: pieces })) + '</p>' : '') +
             '<span class="of-hint">' + esc(t('thanks.orderNo')) + ' <span class="of-mono" style="color:var(--t)">' + esc(o.orderNo) + '</span></span></header>' +
@@ -1050,7 +1082,7 @@
             (o.canPayByCard && !o.cardPending ? '<section class="of-sec" style="gap:14px"><div style="display:flex;flex-direction:column;gap:2px"><h3 class="of-leg">' + esc(t('thanks.cardTitle')) + '</h3>' +
                 '<span class="of-hint">' + esc(t('thanks.cardHint')) + '</span></div>' +
                 '<button type="button" class="of-btn" data-pay-card><span class="of-spin" data-spin hidden aria-hidden="true"></span>' + icon(IC.card) + '<span>' + esc(t('thanks.cardPay', { amount: o.amount })) + '</span></button></section>' : '') +
-            (transfer ? '<section class="of-sec" style="gap:14px"><div style="display:flex;flex-direction:column;gap:2px"><h3 class="of-leg">' + esc(t(g ? 'thanks.group.payTitle' : 'thanks.payTitle')) + '</h3>' +
+            (transfer ? '<section class="of-sec" style="gap:14px"><div style="display:flex;flex-direction:column;gap:2px"><h3 class="of-leg">' + esc(t(invoice ? 'thanks.invoicePayTitle' : g ? 'thanks.group.payTitle' : 'thanks.payTitle')) + '</h3>' +
             '<span class="of-hint">' + (o.dueDate ? esc(t('thanks.due', { date: o.dueDate })) + ' · ' : '') + esc(o.qr ? t('thanks.byTransferQr') : t('thanks.byTransfer')) + '</span></div>' +
             '<div class="of-pay">' +
             (o.qr ? '<div class="of-pay-qr"><div class="of-qr" role="img" aria-label="' + esc(t('thanks.qrAlt', { amount: o.amount })) + '"><img src="' + esc(o.qr) + '" alt="" width="148" height="148"></div>' +
@@ -1060,6 +1092,8 @@
             vouchers +
             '<section class="of-sec"><h3 class="of-leg">' + esc(t('thanks.nextTitle')) + '</h3><ol class="of-steps">' +
             (o.paid ? '<li><span class="d on">1</span><span><b>' + esc(t('thanks.step1Paid')) + '</b></span></li>'
+                : onsite ? '<li><span class="d on">1</span><span><b>' + esc(o.pickupAddress ? t('thanks.onsiteStep1At', { address: o.pickupAddress }) : t('thanks.onsiteStep1')) + '</b> ' + esc(o.onsiteText || t('form.pay.onsiteDesc')) + '</span></li>'
+                : invoice ? '<li><span class="d on">1</span><span><b>' + esc(t('thanks.invoiceStep1', { date: o.dueDate || '' })) + '</b> ' + esc(t('thanks.invoiceStep1Note')) + '</span></li>'
                 : g ? '<li><span class="d on">1</span><span><b>' + esc(o.dueDate ? t('thanks.group.step1', { amount: o.amount, date: o.dueDate }) : t('thanks.group.step1NoDate', { amount: o.amount })) + '</b> ' + esc(t('thanks.group.step1Note')) + '</span></li>'
                 : '<li><span class="d on">1</span><span><b>' + esc(o.dueDate ? t('thanks.step1Due', { date: o.dueDate }) : t('thanks.step1')) + '</b> ' + esc(t('thanks.step1Note')) + '</span></li>') +
             '<li><span class="d">2</span><span>' + esc(step2) + '</span></li>' +

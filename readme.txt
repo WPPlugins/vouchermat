@@ -2,9 +2,9 @@
 Contributors: vouchermat
 Tags: gift voucher, gift card, voucher, order form, qr payment
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.6
+Stable tag: 1.1.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,6 +20,7 @@ This plugin puts your Vouchermat order form straight into your WordPress pages �
 * The form takes your **brand colour, language, header image and texts** from your Vouchermat settings. Nothing else to set up in WordPress.
 * After ordering, the customer sees the **payment details and a QR payment** on the same page (and gets them by e-mail).
 * With **card payments** (Vouchermat Plus) turned on in Vouchermat, the customer can pay by card straight away (through your Stripe or Comgate account) and gets the voucher right after paying.
+* **Payment at the branch and by invoice:** when you offer it in Vouchermat, a customer who picks the voucher up in person can pay at your reception, and a company (e.g. paying from an employee benefit fund) can order on an invoice with a due date and gets the voucher once it is paid.
 * **Conversion tracking (Vouchermat Plus):** after a purchase the form reports it to the tools you already have on your website – a GA4 e-commerce `purchase` event for Google Tag Manager, `gtag()` for Google Analytics 4 / Google Ads and `fbq()` for Meta Pixel. You choose the tools in the Vouchermat settings; the plugin itself loads no tracking code and sets no cookies. With the **Meta Conversions API** turned on, Vouchermat also reports the purchase to Meta from its server, optionally only once the order is paid.
 * **Custom amounts and quantity discounts:** customers can type their own voucher amount within a range you set, and – while you run a sales promotion in Vouchermat – buy several vouchers of one service at once with a discount (e.g. 15 % off from 3 vouchers), each for a different recipient, in one payment.
 * Customers can also **check a voucher's validity** and remaining value inside the form. When you set your booking page (Termino, Reservio, Bookio, Calendly…) in Vouchermat, a valid voucher gets a **"Book an appointment"** button.
@@ -34,7 +35,7 @@ You need a Vouchermat account (the Free plan costs nothing). Services, prices, o
 This plugin connects to **Vouchermat** (https://vouchermat.com), the service that runs your voucher sales. It is required: the order form, its services and prices come from Vouchermat, and orders are created there.
 
 * When a page with the form is shown, the visitor's browser loads the form settings (services, prices, texts, colour) from `https://vouchermat.com/api/v1/public/form/…`.
-* When a customer orders, the data they enter in the form (name, e-mail, optionally phone, recipient's name, dedication and delivery address) is sent to `https://vouchermat.com/api/v1/public/order` to create the order. The payment details are then loaded from the same address.
+* When a customer orders, the data they enter in the form (name, e-mail, optionally phone, recipient's name, dedication, delivery address and, when buying on a company, the company details and a note for the invoice) is sent to `https://vouchermat.com/api/v1/public/order` to create the order. The payment details are then loaded from the same address.
 * When a customer types a delivery address, the text is sent to `https://vouchermat.com/api/v1/public/address` for address suggestions.
 * When a customer chooses to pay by card (only if you have turned on card payments in Vouchermat), the browser is sent to **Stripe Checkout** (`https://checkout.stripe.com`), where the customer enters the card details and pays; Stripe then sends them back to your page. Card details go only to Stripe, never to your website or to Vouchermat. Stripe terms of service: https://stripe.com/legal/ssa, privacy policy: https://stripe.com/privacy
 * If you connected **Comgate** instead of Stripe, the browser is sent to the Comgate payment page (on `comgate.cz`, e.g. `https://pay1.comgate.cz`), where the customer pays by card, Apple Pay, Google Pay or bank transfer; Comgate then sends them back to your page. Payment details go only to Comgate, never to your website or to Vouchermat. Comgate terms of service and personal data information: https://www.comgate.eu/cs/smluvni-dokumenty
@@ -96,6 +97,11 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 
 == Changelog ==
 
+= 1.1.7 =
+* Payment at the branch: when the merchant offers it in Vouchermat and the customer picks the voucher up in person, the customer orders now and pays at the reception.
+* Payment by invoice for companies (e.g. from an employee benefit fund): a customer buying on a company gets a tax invoice with a due date, the bank account and a QR code by e-mail right away, can add their own note for the invoice and receives the voucher once the invoice is paid.
+* Fix: in block themes (e.g. Twenty Twenty-Five) the whole form no longer gets a dark outline when the customer clicks into a field.
+
 = 1.1.6 =
 * Withdrawal from the contract opens right inside the form, like the voucher check: the customer fills in their name, e-mail and order number or voucher code and gets a confirmation by e-mail.
 * Purchase on a company: when the merchant issues documents to buyers in Vouchermat, the customer can buy on a company – the company ID (IČO) fills in the name and address from the business register.
@@ -136,6 +142,9 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 * First version: block, shortcode, settings with form check, Czech and Slovak translations.
 
 == Upgrade Notice ==
+
+= 1.1.7 =
+Payment at the branch and payment by invoice for companies.
 
 = 1.1.6 =
 Withdrawal inside the form, purchase on a company, dedication length set by the merchant.
