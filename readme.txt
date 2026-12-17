@@ -4,7 +4,7 @@ Tags: gift voucher, gift card, voucher, order form, qr payment
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.7
+Stable tag: 1.1.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,7 @@ This plugin connects to **Vouchermat** (https://vouchermat.com), the service tha
 * When a customer types a delivery address, the text is sent to `https://vouchermat.com/api/v1/public/address` for address suggestions.
 * When a customer chooses to pay by card (only if you have turned on card payments in Vouchermat), the browser is sent to **Stripe Checkout** (`https://checkout.stripe.com`), where the customer enters the card details and pays; Stripe then sends them back to your page. Card details go only to Stripe, never to your website or to Vouchermat. Stripe terms of service: https://stripe.com/legal/ssa, privacy policy: https://stripe.com/privacy
 * If you connected **Comgate** instead of Stripe, the browser is sent to the Comgate payment page (on `comgate.cz`, e.g. `https://pay1.comgate.cz`), where the customer pays by card, Apple Pay, Google Pay or bank transfer; Comgate then sends them back to your page. Payment details go only to Comgate, never to your website or to Vouchermat. Comgate terms of service and personal data information: https://www.comgate.eu/cs/smluvni-dokumenty
+* If you connected **GoPay**, the customer picks a payment method offered by your GoPay account (card, bank transfer, Apple Pay, Google Pay and others) and the browser is sent to the GoPay payment gateway (`https://gate.gopay.cz`; for a test account `https://gw.sandbox.gopay.com`), where the customer pays; GoPay then sends them back to your page. If you chose the Inline mode in Vouchermat, the page loads GoPay's script `https://gate.gopay.cz/gp-gw/js/embed.js` and the gateway opens in a window over your page instead (on mobile, without HTTPS or when the script cannot load, the customer is sent to the gateway as above). The logos of the payment methods shown in the form are loaded from `https://gate.gopay.cz/images/`. Payment details go only to GoPay, never to your website or to Vouchermat. GoPay terms and conditions: https://help.gopay.com/en/collections/19742569-current-terms-conditions, privacy policy: https://help.gopay.com/en/collections/19742573-privacy-policy
 * When a customer checks a voucher, the code is sent to `https://vouchermat.com/api/v1/public/check/…`.
 * When the merchant lets customers buy on a company and the customer types a company ID (IČO), the ID is sent to `https://vouchermat.com/api/v1/public/company` and Vouchermat looks the company's name and address up in the public business register (ARES in the Czech Republic, the Slovak register of legal entities RPO in Slovakia).
 * When a customer withdraws from the contract in the form, their name, e-mail and the order number or voucher code are sent to `https://vouchermat.com/api/v1/public/withdraw/…`; Vouchermat confirms the withdrawal to the customer and the merchant by e-mail.
@@ -97,6 +98,10 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 
 == Changelog ==
 
+= 1.1.8 =
+* GoPay payment gateway: when the merchant connects GoPay in Vouchermat, the form offers every payment method enabled in the merchant's GoPay account (card first) and opens the gateway with the chosen method; with the Inline mode the gateway opens in a window over the page.
+* While a GoPay bank transfer is on its way, the thank-you part says the payment is being processed instead of offering another payment.
+
 = 1.1.7 =
 * Payment at the branch: when the merchant offers it in Vouchermat and the customer picks the voucher up in person, the customer orders now and pays at the reception.
 * Payment by invoice for companies (e.g. from an employee benefit fund): a customer buying on a company gets a tax invoice with a due date, the bank account and a QR code by e-mail right away, can add their own note for the invoice and receives the voucher once the invoice is paid.
@@ -142,6 +147,9 @@ It keeps working. Replace it with the block or shortcode for the new look withou
 * First version: block, shortcode, settings with form check, Czech and Slovak translations.
 
 == Upgrade Notice ==
+
+= 1.1.8 =
+GoPay payment gateway with all payment methods of the merchant's GoPay account.
 
 = 1.1.7 =
 Payment at the branch and payment by invoice for companies.

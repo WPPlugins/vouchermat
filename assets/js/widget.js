@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    var VERSION = '1.1.5';
+    var VERSION = '1.1.7';
     var script = document.currentScript;
     var ORIGIN = script && script.src ? new URL(script.src, location.href).origin : 'https://vouchermat.com';
     var STORE = 'vouchermat-order-';
@@ -74,6 +74,25 @@
         u.searchParams.delete(CARD_PARAM);
         u.hash = '';
         return u.href;
+    }
+    /**
+     * Inside a frame (Wix "Embed HTML" = a sandboxed iframe on *.filesusr.com, other builders' code blocks): the card
+     * gateway refuses to load in a frame and the frame may not move the whole page (no allow-top-navigation), so the
+     * payment opens in a new window and the gateway returns to the form's thank-you page on Vouchermat.
+     */
+    function framed() {
+        try { return window.top !== window.self; } catch (e) { return true; }
+    }
+    /** A window opened right on the customer's click (opened later it would be blocked); sent to the gateway once the order exists. */
+    function payWindow(text) {
+        var w = null;
+        try { w = window.open('', '_blank'); } catch (e) { return null; }
+        if (!w) return null;
+        try { // the opener stays: a sandboxed frame may navigate only the windows it opened
+            w.document.title = text;
+            w.document.body.innerHTML = '<p style="font:16px/1.5 system-ui,sans-serif;color:#555;text-align:center;padding:48px 16px">' + esc(text) + '</p>';
+        } catch (e) { /* ignore */ }
+        return w;
     }
     function storage(fn) { try { return fn(window.sessionStorage); } catch (e) { return null; } }
     /** A cookie of the merchant's page (the widget sets none); '' when missing or blocked */
@@ -353,6 +372,8 @@
             }
         }
         h += '<p style="font-size:15px;line-height:22px;color:var(--t)">' + esc(res.text) + '</p>';
+        // code not found: "a paper or older voucher? contact the branch" + its contact in the rows
+        if (res.contact) h += '<p style="font-size:15px;line-height:22px;color:var(--t);font-weight:600">' + esc(res.contact) + '</p>';
         if (res.rows && res.rows.length) {
             h += '<div style="display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08)">' + res.rows.map(function (r) {
                 return '<div class="of-row"><span class="k">' + esc(r[0]) + '</span><span class="v' + (r[2] ? ' of-mono' : '') + '">' + esc(r[1]) + '</span></div>';
@@ -511,6 +532,14 @@
         // 5 · payment: card online (Stripe) or transfer; a single method is not shown. "Na pobočce" (pick-up in person only)
         // and "Na fakturu" (buying for a company only) come from fields.onsite / fields.invoice and show when they apply
         var pays = (c.payments || ['transfer']).slice();
+        // GoPay: every enabled method is its own option 'gp:CODE' in place of "card" (GoPay allows no single choice)
+        var gp = {};
+        if (c.gopay && c.gopay.length && pays.indexOf('card') !== -1) {
+            var gpKeys = c.gopay.map(function (m) { gp['gp:' + m.code] = m; return 'gp:' + m.code; });
+            pays.splice.apply(pays, [pays.indexOf('card'), 1].concat(gpKeys));
+        }
+        var applePay = false;
+        try { applePay = !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { /* insecure context */ }
         if (f.onsite && types.indexOf('personal') !== -1) pays.push('onsite');
         if (f.invoice && f.company) pays.push('invoice');
         var payL = {
@@ -519,14 +548,24 @@
             onsite: [t('form.pay.onsite'), (f.onsite && f.onsite.text) || t('form.pay.onsiteDesc')],
             invoice: [t('form.pay.invoice'), t('form.pay.invoiceDesc', { days: f.invoice ? f.invoice.days : 21 })]
         };
+        Object.keys(gp).forEach(function (k) {
+            payL[k] = [gp[k].label, t(gp[k].code === 'BANK_ACCOUNT' ? 'form.pay.gopayBankDesc' : 'form.pay.gopayDesc')];
+        });
+        // GoPay's logo (only its own https images), else our icon
+        var payIcon = function (k) {
+            var img = gp[k] && gp[k].image;
+            return img && /^https:\/\/([a-z0-9-]+\.)*gopay\.(cz|com)\//i.test(img)
+                ? '<img src="' + esc(img) + '" alt="" class="of-pm-logo" width="48" height="24" loading="lazy" referrerpolicy="no-referrer">'
+                : icon(IC[gp[k] ? 'card' : k], 'color:var(--t3);margin-top:2px');
+        };
         if (pays.length > 1) {
             var needs = { onsite: 'personal', invoice: 'company' };
             h += '<fieldset class="of-sec" data-field="payment">' + leg(t('form.payment')) + '<div class="of-list" role="radiogroup" aria-label="' + esc(t('form.payment')) + '">';
             pays.forEach(function (k, i) {
-                var hide = (k === 'onsite' && !(types.length === 1 && types[0] === 'personal')) || k === 'invoice';
+                var hide = (k === 'onsite' && !(types.length === 1 && types[0] === 'personal')) || k === 'invoice' || (k === 'gp:APPLE_PAY' && !applePay);
                 h += '<label class="of-item"' + (needs[k] ? ' data-needs="' + needs[k] + '"' : '') + (hide ? ' hidden' : '') + '><input type="radio" name="payment" value="' + k + '" class="of-sr" data-label="' + esc(payL[k][0]) + '"' + (i === 0 ? ' checked' : '') + '><span class="of-radio" aria-hidden="true"></span>' +
                     '<span class="tx"><span class="nm">' + esc(payL[k][0]) + '</span><span class="ds">' + esc(payL[k][1]) + '</span></span>' +
-                    icon(IC[k], 'color:var(--t3);margin-top:2px') + '</label>';
+                    payIcon(k) + '</label>';
             });
             h += '</div>';
             if (pays.indexOf('invoice') !== -1) {
@@ -561,7 +600,7 @@
             '<div class="of-row tot"><span>' + esc(t('form.total')) + '</span><span class="v" data-sum-total>—</span></div></div>' +
             '<button type="submit" class="of-btn" data-submit><span class="of-spin" data-spin hidden aria-hidden="true"></span><span data-submit-label aria-live="polite">' + esc(t('form.order')) + '</span></button>' +
             (Q ? '<p class="of-hint" style="text-align:center" data-qty-get hidden></p>' : '') +
-            '<p class="of-hint" style="text-align:center" data-pay-hint>' + esc(t(pays[0] === 'card' ? 'form.afterPayCard' : 'form.afterPay')) + '</p>' + this.verifyHtml() + '</section>';
+            '<p class="of-hint" style="text-align:center" data-pay-hint>' + esc(t(gp[pays[0]] ? (framed() ? 'form.afterPayGopayWindow' : 'form.afterPayGopay') : pays[0] === 'card' ? (framed() ? 'form.afterPayCardWindow' : 'form.afterPayCard') : 'form.afterPay')) + '</p>' + this.verifyHtml() + '</section>';
 
         // honeypot: invisible to people, bots fill it in
         h += '<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>';
@@ -771,7 +810,7 @@
             var invNote = self.q('[data-invoice-note]');
             if (invNote) invNote.hidden = pay.value !== 'invoice';
             self.q('[data-sum-payment]').textContent = pay.getAttribute('data-label');
-            self.q('[data-pay-hint]').textContent = t({ card: 'form.afterPayCard', onsite: 'form.afterPayOnsite', invoice: 'form.afterPayInvoice' }[pay.value] || 'form.afterPay');
+            self.q('[data-pay-hint]').textContent = t(pay.value.indexOf('gp:') === 0 ? (framed() ? 'form.afterPayGopayWindow' : 'form.afterPayGopay') : { card: framed() ? 'form.afterPayCardWindow' : 'form.afterPayCard', onsite: 'form.afterPayOnsite', invoice: 'form.afterPayInvoice' }[pay.value] || 'form.afterPay');
         };
         form.addEventListener('change', function (e) {
             if (e.target.name === 'hodnota' || e.target.name === 'type' || e.target.name === 'payment' || e.target.name === 'company') refresh();
@@ -824,10 +863,46 @@
         return this.form.querySelector('input[name="payment"]:checked') || this.form.querySelector('input[name="payment"][type="hidden"]');
     };
 
-    /** Leaves for Stripe Checkout; the order token stays in sessionStorage for the way back. */
-    Widget.prototype.toCheckout = function (data) {
+    /**
+     * GoPay Inline (the merchant's choice in Vouchermat): the gateway opens in a window over this page (GoPay's embed.js).
+     * Its callback (paid without leaving the window) and GoPay's own return both land on the return address, where
+     * the widget asks for the state. embed.js blocked (CSP, extension) or slow: the gateway as a page, as before.
+     */
+    var GOPAY_URL = /^https:\/\/([a-z0-9-]+\.)*gopay\.(cz|com)\//i;
+    function gopayInline(data, win) {
+        var inline = data.inline || {};
+        if (!GOPAY_URL.test(data.checkoutUrl || '') || !GOPAY_URL.test(inline.embed || '') || !/^https?:\/\//i.test(inline.back || '')) return false;
+        if (win && !win.closed) { try { win.close(); } catch (e) { /* not ours to close */ } }
+        var done = false;
+        var redirect = function () { if (!done) { done = true; location.href = data.checkoutUrl; } };
+        var open = function () {
+            if (done) return;
+            if (!window._gopay || typeof window._gopay.checkout !== 'function') { redirect(); return; }
+            done = true;
+            window._gopay.checkout({ gatewayUrl: data.checkoutUrl, inline: true }, function () { location.href = inline.back; });
+        };
+        if (window._gopay) { open(); return true; }
+        var s = document.createElement('script');
+        s.src = inline.embed;
+        s.async = true;
+        s.onload = open;
+        s.onerror = redirect;
+        setTimeout(function () { if (!window._gopay) redirect(); }, 8000);
+        document.head.appendChild(s);
+        return true;
+    }
+
+    /**
+     * Leaves for the card gateway; the order token stays in sessionStorage for the way back.
+     * In a frame: the gateway goes into the window opened on the click (win) and the thank-you part waits for the payment.
+     */
+    Widget.prototype.toCheckout = function (data, win) {
         storage(function (s) { s.setItem(STORE + this.slug, data.token); }.bind(this));
-        location.href = data.checkoutUrl;
+        if (!framed() && data.inline && gopayInline(data, win)) return;
+        if (!framed()) { location.href = data.checkoutUrl; return; }
+        this.sending = false;
+        if (win && !win.closed) { try { win.location.href = data.checkoutUrl; } catch (e) { /* the link in the thank-you part */ } }
+        this.renderThanks(data, 'window');
     };
 
     Widget.prototype.bindAddress = function (input) {
@@ -997,7 +1072,10 @@
         if (del) body.type = del.value;
         body.payment = this.payment().value;
         if (body.payment === 'invoice' && form.elements.invoice_note) body.invoice_note = form.elements.invoice_note.value;
-        body.returnUrl = pageUrl();
+        // in a frame the gateway returns to the thank-you page on Vouchermat (the frame's own address is no page to come back to)
+        var win = null;
+        if (!framed()) body.returnUrl = pageUrl();
+        else if (body.payment === 'card' || body.payment.indexOf('gp:') === 0) win = payWindow(this.t('thanks.cardRedirect'));
         if (this.cfg.meta && this.cfg.meta.capi) {
             var ids = metaIds();
             if (ids.fbp) body.fbp = ids.fbp;
@@ -1008,9 +1086,10 @@
         this.busy(true);
         this.request('POST', 'order', body).then(function (r) {
             if ((r.status === 201 || r.status === 200) && r.data.checkoutUrl) {
-                self.toCheckout(r.data); // stays "sending" until the browser leaves
+                self.toCheckout(r.data, win); // stays "sending" until the browser leaves
                 return;
             }
+            if (win) win.close();
             self.sending = false;
             if (r.status === 201 || r.status === 200) {
                 storage(function (s) { s.setItem(STORE + self.slug, r.data.token); });
@@ -1028,6 +1107,7 @@
                 self.showErrors({}, r.status === 429 && r.data.error ? r.data.error : self.t('err.network'));
             }
         }).catch(function () {
+            if (win) win.close();
             self.sending = false;
             self.busy(false);
             self.showErrors({}, self.t('err.network'));
@@ -1055,10 +1135,11 @@
         if (o.iban) rows += copyRow(t('thanks.iban'), o.iban, o.iban.replace(/(.{4})/g, '$1 ').trim());
         rows += copyRow(t('thanks.message'), o.message);
 
-        var step2 = o.delivery === 'address' ? (o.deliveryStreet ? t('thanks.stepAddressTo', { address: o.deliveryStreet }) : t('thanks.stepAddress'))
+        var P = o.paid ? 'Paid' : ''; // paid by card: "the voucher was sent", as on the thank-you page
+        var step2 = o.delivery === 'address' ? (o.deliveryStreet ? t('thanks.stepAddressTo' + P, { address: o.deliveryStreet }) : t('thanks.stepAddress' + P))
             : onsite ? t('thanks.onsiteStep2')
-            : o.delivery === 'personal' ? (o.pickupAddress ? t('thanks.stepPersonalAt', { address: o.pickupAddress }) : t('thanks.stepPersonal'))
-            : g ? t(o.paid ? 'thanks.group.stepEmailPaid' : 'thanks.group.stepEmail', { email: o.email }) : t('thanks.stepEmail');
+            : o.delivery === 'personal' ? (o.pickupAddress ? t('thanks.stepPersonalAt' + P, { address: o.pickupAddress }) : t('thanks.stepPersonal' + P))
+            : g ? t('thanks.group.stepEmail' + P, { email: o.email }) : t('thanks.stepEmail' + P);
         var pieces = g ? g.count + ' ' + plural(t('form.qty.pieces'), g.count) : '';
         var vouchers = g ? '<section class="of-sec" style="gap:12px"><div style="display:flex;flex-direction:column;gap:2px"><h3 class="of-leg">' + esc(t('thanks.group.title')) + '</h3>' +
             '<span class="of-hint">' + esc(t('thanks.group.hint')) + '</span></div><div class="of-list" style="gap:8px">' +
@@ -1073,13 +1154,17 @@
             '<span style="width:56px;height:56px;border-radius:999px;background:var(--ok-s);color:var(--ok);display:grid;place-items:center" aria-hidden="true">' + icon(IC.check, 'width:30px;height:30px;stroke-width:2.6') + '</span>' +
             '<h2 class="of-h1">' + esc(t(o.paid ? 'thanks.paidTitle' : 'thanks.title')) + '</h2>' +
             '<p class="of-lead">' + esc(o.paid ? (o.delivery === 'address' ? t('thanks.paidLeadAddress') : t('thanks.paidLead', { email: o.email }))
+                : card === 'window' ? t('thanks.thanksUnpaid')
                 : onsite ? t('thanks.onsiteLead', { email: o.email }) : invoice ? t('thanks.invoiceLead', { email: o.email })
                 : o.firstName ? t('thanks.thanksName', { name: o.firstName, email: o.email }) : t('thanks.thanks', { email: o.email })) + '</p>' +
             (g ? '<p class="of-lead" style="margin-top:-8px">' + bold(g.pct ? t('thanks.group.lead', { count: pieces, pct: g.pct }) : t('thanks.group.leadNoDiscount', { count: pieces })) + '</p>' : '') +
             '<span class="of-hint">' + esc(t('thanks.orderNo')) + ' <span class="of-mono" style="color:var(--t)">' + esc(o.orderNo) + '</span></span></header>' +
             (o.cardPending ? '<div class="of-alert info" role="status">' + icon(IC.clock) + '<span>' + esc(t('thanks.cardPending')) + ' <button type="button" class="of-a" data-reload style="background:none;border:0;padding:0;font:inherit;cursor:pointer">' + esc(t('thanks.reload')) + '</button></span></div>' : '') +
-            (!o.paid && (card === 'cancel' || card === 'error') ? '<div class="of-alert err" role="alert">' + icon(IC.err) + '<span>' + esc(t(card === 'error' ? 'thanks.cardError' : 'thanks.cardCancelled')) + '</span></div>' : '') +
-            (o.canPayByCard && !o.cardPending ? '<section class="of-sec" style="gap:14px"><div style="display:flex;flex-direction:column;gap:2px"><h3 class="of-leg">' + esc(t('thanks.cardTitle')) + '</h3>' +
+            (o.cardAwaiting ? '<div class="of-alert info" role="status">' + icon(IC.clock) + '<span>' + esc(t('thanks.cardAwaiting')) + '</span></div>' : '') +
+            (!o.paid && (card === 'cancel' || card === 'error' || o.cardCancelled) ? '<div class="of-alert err" role="alert">' + icon(IC.err) + '<span>' + esc(t(card === 'error' ? 'thanks.cardError' : 'thanks.cardCancelled')) + '</span></div>' : '') +
+            (card === 'window' && !o.paid && /^https:\/\//.test(o.checkoutUrl || '') ? '<section class="of-sec" style="gap:14px"><div class="of-alert info" role="status">' + icon(IC.clock) + '<span>' + esc(t('thanks.cardWindow')) + '</span></div>' +
+                '<a class="of-btn" href="' + esc(o.checkoutUrl) + '" target="_blank" rel="noopener">' + icon(IC.card) + '<span>' + esc(t('thanks.cardWindowOpen', { amount: o.amount })) + '</span></a></section>'
+            : o.canPayByCard && !o.cardPending ? '<section class="of-sec" style="gap:14px"><div style="display:flex;flex-direction:column;gap:2px"><h3 class="of-leg">' + esc(t('thanks.cardTitle')) + '</h3>' +
                 '<span class="of-hint">' + esc(t('thanks.cardHint')) + '</span></div>' +
                 '<button type="button" class="of-btn" data-pay-card><span class="of-spin" data-spin hidden aria-hidden="true"></span>' + icon(IC.card) + '<span>' + esc(t('thanks.cardPay', { amount: o.amount })) + '</span></button></section>' : '') +
             (transfer ? '<section class="of-sec" style="gap:14px"><div style="display:flex;flex-direction:column;gap:2px"><h3 class="of-leg">' + esc(t(invoice ? 'thanks.invoicePayTitle' : g ? 'thanks.group.payTitle' : 'thanks.payTitle')) + '</h3>' +
@@ -1112,19 +1197,52 @@
         if (payCard) payCard.addEventListener('click', function () {
             payCard.disabled = true;
             payCard.querySelector('[data-spin]').hidden = false;
-            self.request('POST', 'order/' + encodeURIComponent(o.token) + '/card', { returnUrl: pageUrl() }).then(function (r) {
-                if (r.status === 200 && r.data.checkoutUrl) { self.toCheckout(r.data); return; }
+            var win = framed() ? payWindow(t('thanks.cardRedirect')) : null;
+            self.request('POST', 'order/' + encodeURIComponent(o.token) + '/card', { returnUrl: framed() ? '' : pageUrl() }).then(function (r) {
+                if (r.status === 200 && r.data.checkoutUrl) { self.toCheckout(r.data, win); return; }
+                if (win) win.close();
                 self.renderThanks(r.status === 200 ? r.data : o, 'error');
-            }).catch(function () { self.renderThanks(o, 'error'); });
+            }).catch(function () { if (win) win.close(); self.renderThanks(o, 'error'); });
         });
         this.q('[data-again]').addEventListener('click', function () {
+            self.watchPayment(null);
             storage(function (s) { s.removeItem(STORE + self.slug); });
             self.start();
         });
+        this.watchPayment(card === 'window' && !o.paid ? o.token : null);
         this.$.addEventListener('click', function (e) { self.copy(e); });
         var top = this.host.getBoundingClientRect().top;
         if (top < 0 || top > window.innerHeight * 0.6) this.host.scrollIntoView({ behavior: 'smooth', block: 'start' });
         this.trackPurchase(o, card);
+    };
+
+    /**
+     * Card payment in another window (widget in a frame): the thank-you part turns "paid" by itself — asks every 5 s
+     * for 15 minutes (the gateway's notification marks the order) and right away when the customer comes back to the tab.
+     * null stops it.
+     */
+    Widget.prototype.watchPayment = function (token) {
+        var self = this;
+        clearInterval(this.payTimer);
+        this.payWatch = token;
+        if (!token) return;
+        var ticks = 0;
+        this.payCheck = function (confirm) {
+            if (self.payWatch !== token) return;
+            self.request('GET', 'order/' + encodeURIComponent(token) + (confirm ? '?card=return' : '')).then(function (r) {
+                if (self.payWatch !== token || r.status !== 200 || !r.data.paid) return;
+                self.watchPayment(null);
+                self.renderThanks(r.data, 'return');
+            }).catch(function () { /* next tick */ });
+        };
+        this.payTimer = setInterval(function () {
+            if (++ticks > 180) self.watchPayment(null);
+            else if (!document.hidden) self.payCheck(false);
+        }, 5000);
+        if (!this.payVisible) { // once per widget: back on the tab → ask the gateway right away
+            this.payVisible = true;
+            document.addEventListener('visibilitychange', function () { if (!document.hidden && self.payWatch) self.payCheck(true); });
+        }
     };
 
     // ------------------------------------------------------------------ conversion tracking (Plus)
